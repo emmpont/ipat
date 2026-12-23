@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IPAT / Kaya decomposition explorer</title>
-<meta name="claude:search" content="An interactive calculator that decomposes changes in CO2 emissions, greenhouse gas emissions or energy use into IPAT or Kaya identity factors, using World Bank data. Users choose a country, region or the world, a period, GDP at market or PPP rates, an optional age-structure term and a decomposition method (LMDI, Shapley-Sun, Laspeyres). Results appear as waterfall, bar and line charts with tables and CSV export, in a clean black, white and red layout.">
+<meta name="claude:search" content="An interactive calculator that decomposes changes in CO2 emissions, greenhouse gas emissions or energy use into IPAT or Kaya identity factors, using World Bank and Global Carbon Budget data. Users choose a country, region or the world, a period, GDP at market or PPP rates, an optional age-structure term and a decomposition method (LMDI, Shapley-Sun, Laspeyres). Results appear as waterfall, bar and line charts with tables and CSV export, in a clean black, white and red layout.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@ header p{margin:10px 0 0;max-width:none;color:var(--mute)}
 </style>
 <header><div class="wrap">
   <h1>IPAT <b>/</b> Kaya decomposition explorer</h1>
-  <p>Break down the change in emissions or energy use of a country, a region or the world into the arithmetic contributions of population, age structure, affluence and technology terms, using World Bank data. <span id="vintage">Loading data…</span></p>
+  <p>Break down the change in emissions or energy use of a country, a region or the world into the arithmetic contributions of population, age structure, affluence and technology terms, using World Bank and Global Carbon Budget data. <span id="vintage">Loading data…</span></p>
 </div></header>
 
 <style>
@@ -93,6 +93,8 @@ select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:2px sol
       <option value="co2comb" selected>CO₂ from fossil fuel combustion (Mt CO₂)</option>
       <option value="co2">CO₂, all sources excl. LULUCF (Mt CO₂)</option>
       <option value="ghg">Total GHG excl. LULUCF (Mt CO₂e)</option>
+      <option value="gcb_terr">CO₂ fossil, territorial — GCB (Mt CO₂)</option>
+      <option value="gcb_cons">CO₂ fossil, consumption-based — GCB (Mt CO₂), IPAT only</option>
       <option value="energy">Primary energy use (EJ) — IPAT only</option>
     </select>
   </fieldset>
@@ -202,6 +204,14 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
 #resTable thead th{vertical-align:bottom}#resTable thead tr+tr th{white-space:nowrap}#resTable thead tr:first-child th[colspan]{text-align:center;border-bottom:1px solid var(--line)}
 #srcTable td:nth-child(n+3){white-space:nowrap}
 </style>
+<style>#subTable td:first-child,#subTable td:last-child{white-space:nowrap}</style>
+<section class="fig" id="figSub">
+  <h3>Results by sub-period<span id="subSuffix"></span></h3>
+  <p class="cap" id="subCap"></p>
+  <div class="legend" id="lgSub"></div>
+  <div class="chart" id="chSub"></div>
+  <div class="scroll" style="margin-top:14px"><table class="stack" id="subTable"></table></div>
+</section>
 <section class="fig" id="figTable">
   <h3>Results table</h3>
   <p class="cap" id="tabCap"></p>
@@ -215,6 +225,18 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
   <details class="data"><summary>Yearly data used in the calculation</summary>
     <div class="scroll"><table id="yrTable"></table></div>
   </details>
+</section>
+
+<style>
+#ctyTable td:first-child{min-width:11em}
+#ctyTable th{vertical-align:bottom}
+#ctyTable tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+</style>
+<section class="fig" id="figCty">
+  <h3>Contributions by country</h3>
+  <p class="cap" id="ctyCap"></p>
+  <div class="scroll"><table class="stack" id="ctyTable"></table></div>
+  <div class="btns"><button class="btn" id="ctyMore" type="button"></button></div>
 </section>
 
 <style>
@@ -264,9 +286,10 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
   <p>Regional and world totals are rebuilt from country data. A country is included only if every variable needed is available and positive in <b>every</b> year of the chosen period, so the set of countries is the same in all years. Most exclusions are small economies and territories: the IEA energy series in WDI covers about 150 countries, often from a later year for small ones, and PPP GDP starts in 1990 and is missing for a few countries (e.g. Venezuela, Syria, Yemen, North Korea, Cuba). The list of excluded countries shows the missing variables. Ratios are computed on sums (e.g. regional GDP per capita = Σ GDP / Σ P). The coverage line under the key figures shows the share of the group's population and impact that this covers. Group composition is fixed at today's membership and classification for the whole period: World Bank regions and income groups (current fiscal-year classification), the ten IPCC AR6 regions (IPCC 2022, Annex II, as used in AR6 and by Lamb et al. 2021), EU-27 and OECD (38 members). The AR6 lists name countries only: territories such as Hong Kong SAR, Macao SAR, Puerto Rico, Kosovo or Greenland are not assigned to an AR6 region and appear only in world totals. World Bank aggregates published in WDI are not used, because their coverage varies by indicator.</p>
 
   <h3>Data</h3>
-  <p>All series come from the World Bank's World Development Indicators API. The repository's GitHub Action refreshes them monthly.</p>
+  <p>All series come from the World Bank's World Development Indicators API, except the two Global Carbon Budget emission series, which come from the GCB national emissions file published on the ICOS Carbon Portal (Global Carbon Project 2026). The repository's GitHub Action refreshes them monthly.</p>
   <div class="scroll"><table id="srcTable"></table></div>
   <p><b>Emissions.</b> The default impact is CO₂ from fossil fuel combustion: the sum of EDGAR's four energy-combustion sectors (power industry, industrial combustion, transport, buildings). This matches the energy data in the identity, and is the perimeter used in Kaya decompositions such as Le Quéré et al. (2019) and IPCC AR6 WGIII Chapter 2 (Dhakal et al. 2022). The alternative "all sources" series adds industrial processes (mainly cement), fugitive emissions, agriculture and waste; in a Kaya identity these end up in the carbon intensity of energy although they do not come from energy use. With total GHG, that factor also mixes in methane, nitrous oxide and fluorinated gases: interpret it with care.</p>
+  <p><b>Global Carbon Budget.</b> The territorial series is the GCB's national fossil CO₂ (fossil fuels and cement, excluding international bunkers), converted from carbon to CO₂ (× 3.664); it is the reference dataset of the annual Global Carbon Budget. The consumption-based series reallocates those emissions to the country where goods and services are finally consumed, using a multi-regional input-output model (Peters et al. 2011; 2012). It covers about 120 countries from 1990, so regional and world totals rest on fewer countries (see the coverage line). Consumption-based emissions are offered with IPAT only: in a Kaya identity the energy term would still be territorial, so the carbon-intensity factor would mix two accounting perimeters. With IPAT, the technology term becomes consumption-based emissions per unit of GDP, which absorbs the net effect of trade.</p>
   <p><b>Energy.</b> Energy use is the IEA's total energy supply as published in WDI. Primary electricity is counted with the physical energy content method (nuclear at 33% efficiency, hydro and other renewables at 100%). The fossil share is WDI's fossil fuel energy consumption (coal, oil, petroleum and natural gas products, % of total, from the IEA). With the fossil-share option, carbon intensity of energy is split into fossil share × CO₂ per unit of fossil energy, as in Peters et al. (2017) and Le Quéré et al. (2019). The second term reflects the mix of coal, oil and gas (and any carbon capture), but since emissions come from EDGAR and energy from the IEA, it also absorbs differences between the two sources.</p>
   <p>PPP GDP and energy start in 1990, emissions in 1970, which sets the earliest start year for each configuration.</p>
 
@@ -297,6 +320,7 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
     <li>Dietz T., Rosa E.A. (1994). Rethinking the environmental impacts of population, affluence and technology. <i>Human Ecology Review</i> 1: 277–300.</li>
     <li>Dhakal S., Minx J.C., Toth F.L. et al. (2022). Emissions trends and drivers. In <i>Climate Change 2022: Mitigation of Climate Change</i>, Contribution of Working Group III to the Sixth Assessment Report of the IPCC, Chapter 2. Cambridge University Press.</li>
     <li>Ehrlich P.R., Holdren J.P. (1971). Impact of population growth. <i>Science</i> 171(3977): 1212–1217.</li>
+    <li>Global Carbon Project (2026). Supplemental data of Global Carbon Budget 2026. ICOS Carbon Portal. <a href="https://doi.org/10.18160/GCP-2026">doi.org/10.18160/GCP-2026</a>.</li>
     <li>IPCC (2022). Annex II: Definitions, units and conventions. In <i>Climate Change 2022: Mitigation of Climate Change</i>, Contribution of Working Group III to the Sixth Assessment Report of the IPCC, pp. 1821–1840. Cambridge University Press.</li>
     <li>Kaya Y., Yokobori K. (eds) (1997). <i>Environment, Energy, and Economy: Strategies for Sustainability</i>. United Nations University Press.</li>
     <li>Lamb W.F. et al. (2021). A review of trends and drivers of greenhouse gas emissions by sector from 1990 to 2018. <i>Environmental Research Letters</i> 16(7): 073005.</li>
@@ -306,6 +330,7 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
     <li>O'Neill B.C., Liddle B., Jiang L., Smith K.R., Pachauri S., Dalton M., Fuchs R. (2012). Demographic change and carbon dioxide emissions. <i>The Lancet</i> 380(9837): 157–164.</li>
     <li>Peters G.P., Minx J.C., Weber C.L., Edenhofer O. (2011). Growth in emission transfers via international trade from 1990 to 2008. <i>PNAS</i> 108(21): 8903–8908.</li>
     <li>Peters G.P., Andrew R.M., Canadell J.G. et al. (2017). Key indicators to track current progress and future ambition of the Paris Agreement. <i>Nature Climate Change</i> 7(2): 118–122.</li>
+    <li>Peters G.P., Davis S.J., Andrew R. (2012). A synthesis of carbon in international trade. <i>Biogeosciences</i> 9: 3247–3276.</li>
     <li>Raupach M.R., Marland G., Ciais P. et al. (2007). Global and regional drivers of accelerating CO₂ emissions. <i>PNAS</i> 104(24): 10288–10293.</li>
     <li>Rosa E.A., Dietz T. (2012). Human drivers of national greenhouse-gas emissions. <i>Nature Climate Change</i> 2(8): 581–586.</li>
     <li>Satterthwaite D. (2009). The implications of population growth and urbanization for climate change. <i>Environment and Urbanization</i> 21(2): 545–567.</li>
@@ -339,11 +364,13 @@ const AR6 = [
   ['SAS', 'Southern Asia', 'AFG BGD BTN IND MDV NPL PAK LKA']
 ];
 const KGOE_MJ = 41.868;
-const SHORT = {pop: 'population', pop2064: 'population 20–64', gdp_mer: 'GDP', gdp_ppp: 'GDP PPP', energy_pc: 'energy', fossil_pct: 'fossil share', co2: 'CO₂', co2comb: 'CO₂', ghg: 'GHG'};            // 1 kg of oil equivalent = 41.868 MJ
+const SHORT = {pop: 'population', pop2064: 'population 20–64', gdp_mer: 'GDP', gdp_ppp: 'GDP PPP', energy_pc: 'energy', fossil_pct: 'fossil share', co2: 'CO₂', co2comb: 'CO₂', ghg: 'GHG', gcb_terr: 'CO₂ (GCB)', gcb_cons: 'consumption CO₂ (GCB)'};            // 1 kg of oil equivalent = 41.868 MJ
 const GDP_LAB = {mer: 'constant 2015 US$', ppp: 'constant 2021 PPP $'};
 const IMP = {
   co2comb: {key: 'co2comb', name: 'CO₂ emissions from fossil fuel combustion', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
   co2:    {key: 'co2', name: 'CO₂ emissions (all sources)', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
+  gcb_terr: {key: 'gcb_terr', name: 'Territorial fossil CO₂ emissions (GCB)', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
+  gcb_cons: {key: 'gcb_cons', name: 'Consumption-based fossil CO₂ emissions (GCB)', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
   ghg:    {key: 'ghg', name: 'GHG emissions', short: 'GHG', unit: 'Mt CO₂e', scale: 1},
   energy: {key: 'energy_pc', name: 'Primary energy use', short: 'Energy', sub: 'energy use', unit: 'EJ', scale: KGOE_MJ * 1e-12}
 };
@@ -373,8 +400,10 @@ async function load() {
     first[k] = f; last[k] = l;
   }
   const upd = Object.values(D.series_info).map(s => s.lastupdated).sort().pop();
-  $('vintage').textContent = `Data: World Bank WDI, last updated ${upd} (retrieved ${D.retrieved}).`;
-  $('srcTable').innerHTML = '<thead><tr><th>Variable</th><th>WDI code</th><th>Years</th><th>Updated</th></tr></thead><tbody>' +
+  const wdiUpd = Object.entries(D.series_info).filter(([k]) => !k.startsWith('gcb')).map(([, v]) => v.lastupdated).sort().pop();
+  const gcbFile = (D.series_info.gcb_terr?.code || '').match(/Emissions_(\d{4})/);
+  $('vintage').textContent = `Data: World Bank WDI, last updated ${wdiUpd}` + (gcbFile ? `, and Global Carbon Budget ${gcbFile[1]}` : '') + ` (retrieved ${D.retrieved}).`;
+  $('srcTable').innerHTML = '<thead><tr><th>Variable</th><th>Code or file</th><th>Years</th><th>Updated</th></tr></thead><tbody>' +
     Object.entries(D.series_info).map(([k, s]) => `<tr><td>${esc(s.name)}</td><td><code>${esc(s.code)}</code></td><td>${first[k]}–${last[k]}</td><td>${esc(s.lastupdated)}</td></tr>`).join('') + '</tbody>';
 }
 const val = (k, iso, y) => { const a = D.series[k][iso]; const v = a ? a[y - D.years[0]] : null; return v; };
@@ -458,8 +487,8 @@ function fillYears() {
 }
 function syncControls() {
   const kaya = radio('identity') === 'kaya';
-  const eo = $('impact').querySelector('option[value=energy]'); eo.disabled = kaya;
-  if (kaya && $('impact').value === 'energy') $('impact').value = 'co2comb';
+  for (const v of ['energy', 'gcb_cons']) $('impact').querySelector(`option[value=${v}]`).disabled = kaya;
+  if (kaya && ['energy', 'gcb_cons'].includes($('impact').value)) $('impact').value = 'co2comb';
   $('fossilBox').hidden = !(kaya && $('impact').value === 'co2comb');
 }
 
@@ -563,7 +592,26 @@ function compute() {
     parts.push({id: 'cty', name: 'Sum of countries', units: ag.inc.map(i => ag.makeZ([i]))});
     parts.forEach(v => views.push({id: v.id, name: v.name, p: viewTot(v.units, P1), q: s.chained ? viewTot(v.units, PC) : null}));
   }
-  return {c, ag, X, V, period, chained, add, n, views};
+  // sub-periods: decades (5-year steps for periods under 20 years), short end pieces merged
+  const stepY = n >= 20 ? 10 : 5; let bounds = [s.y0];
+  for (let y = Math.ceil((s.y0 + 1) / stepY) * stepY; y < s.y1; y += stepY) bounds.push(y);
+  bounds.push(s.y1);
+  if (bounds.length > 2 && bounds[1] - bounds[0] < 3) bounds.splice(1, 1);
+  if (bounds.length > 2 && bounds[bounds.length - 1] - bounds[bounds.length - 2] < 3) bounds.splice(bounds.length - 2, 1);
+  const subs = bounds.length > 2 ? bounds.slice(1).map((y1, k) => { const a = bounds[k] - s.y0, b = y1 - s.y0; return {y0: bounds[k], y1, len: b - a, ...step(X[a], X[b], s.method), V0: V[a], V1: V[b]}; }) : null;
+
+  // contributions of each country (period change), sorted later by total
+  let cty = null;
+  if (s.level !== 'country') {
+    const Lt = L(V[n], V[0]);
+    cty = ag.inc.map(iso => {
+      const Z = ag.makeZ([iso]), x0 = F.map(f => f.f(Z[0])), x1 = F.map(f => f.f(Z[n])), v0 = Z[0].I, v1 = Z[n].I;
+      if (add) { const st = step(x0, x1, s.method); return {iso, eff: st.eff, res: st.res, tot: v1 - v0}; }
+      const w = L(v1, v0) / Lt;   // multiplicative LMDI: log points of each factor's change, weighted as in the sum of countries
+      return {iso, eff: x0.map((a, k) => 100 * w * Math.log(x1[k] / a)), res: 0, tot: 100 * w * Math.log(v1 / v0)};
+    });
+  }
+  return {c, ag, X, V, period, chained, add, n, views, cty, subs};
 }
 
 /* ---------- rendering ---------- */
@@ -631,7 +679,7 @@ function drawGroup(el, rows, unit, isPct) {
   };
 }
 
-function drawStacked(el, years, series, net, unit) {
+function drawStacked(el, years, series, net, unit, labels) {
   return w => {
     const H = 320, m = {l: 64, r: 8, t: 22, b: 30}, pw = w - m.l - m.r, ph = H - m.t - m.b, n = years.length;
     const pos = years.map((_, t) => series.reduce((a, s) => a + Math.max(0, s.v[t]), 0)), neg = years.map((_, t) => series.reduce((a, s) => a + Math.min(0, s.v[t]), 0));
@@ -649,12 +697,12 @@ function drawStacked(el, years, series, net, unit) {
     g += net.map((v, t) => `<circle cx="${X(t)}" cy="${Y(v)}" r="${bw > 10 ? 3.5 : 2.5}" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
     g += `<line class="ax" x1="${m.l}" x2="${w - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
     const every = [1, 2, 5, 10, 20, 50].find(k => n / k <= Math.max(2, Math.floor(pw / 46))) || 50;
-    years.forEach((yr, t) => { if (yr % every === 0) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${yr}</text>`; });
+    years.forEach((yr, t) => { if (labels || yr % every === 0) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${labels ? esc(labels[t]) : yr}</text>`; });
     g += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent" class="ov"/>`;
     put(el, `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Stacked bar chart of yearly contributions">${g}</svg>`);
     tipBind(el, x => { const t = Math.floor((x - m.l) / bw); if (t < 0 || t >= n) return '';
       el.querySelectorAll('.hl').forEach((h, j) => h.setAttribute('opacity', j === t ? 1 : 0));
-      return `<b>${years[t] - 1}→${years[t]}</b>` + series.map(s => `<i style="background:${col(s.col)}"></i>${esc(s.short)}: ${sgn(s.v[t])}<br>`).join('') + `<i style="background:var(--ink)"></i>Net: ${sgn(net[t])} ${esc(unit)}`; });
+      return `<b>${labels ? esc(labels[t]) : (years[t] - 1) + '→' + years[t]}</b>` + series.map(s => `<i style="background:${col(s.col)}"></i>${esc(s.short)}: ${sgn(s.v[t])}<br>`).join('') + `<i style="background:var(--ink)"></i>Net: ${sgn(net[t])} ${esc(unit)}`; });
   };
 }
 
@@ -705,7 +753,7 @@ function render() {
     `Includes ${ag.cov.n} of ${ag.cov.m} countries with complete data, covering ${(ag.cov.pop * 100).toFixed(1)}% of the group's population and ${(ag.cov.imp * 100).toFixed(1)}% of its ${im.short} in ${s.y1}. ` +
     (ag.exc.length ? `<details><summary>Excluded countries and missing data</summary> ${ag.exc.map(e => esc(D.countries.find(x => x.iso === e.iso)?.name || e.iso) + ' (' + e.miss.map(([k]) => SHORT[k] || k).join(', ') + ')').join('; ')}.</details>` : '');
   $('cov').innerHTML = covTxt;
-  const figs = ['figTotal', 'figAnnual', 'figIndex', 'figTable'];
+  const figs = ['figTotal', 'figAnnual', 'figIndex', 'figSub', 'figTable', 'figCty'];
   if (r.err) {
     const e = ag.exc[0]; const nm = k => D.series_info[k].name;
     $('headline').textContent = `No complete data for ${ag.label}`;
@@ -713,7 +761,7 @@ function render() {
     $('msg').innerHTML = `<div class="err">${e ? e.miss.map(([k, ys]) => `<b>${esc(nm(k))}</b> is missing for ${ys.length > 8 ? ys[0] + '–' + ys[ys.length - 1] + ' (' + ys.length + ' years)' : ys.join(', ')}.`).join('<br>') : 'No country has complete data for this period.'}<br>Choose a shorter period, market-rate GDP, or another country.</div>`;
     $('kpis').innerHTML = ''; figs.forEach(id => $(id).hidden = true); return;
   }
-  $('msg').innerHTML = ''; figs.forEach(id => $(id).hidden = false); $('figAnnual').hidden = !s.chained;
+  $('msg').innerHTML = ''; figs.forEach(id => $(id).hidden = false); $('figAnnual').hidden = !s.chained; $('figCty').hidden = !r.cty;
   const V0 = r.V[0], V1 = r.V[r.V.length - 1], n = r.n, chg = V1 / V0 - 1, cagr = Math.pow(V1 / V0, 1 / n) - 1;
 
   // effects: [period total, chained total, period avg/yr, chained avg/yr] in display units (additive) or % (multiplicative)
@@ -774,6 +822,24 @@ function render() {
   legend('lgIndex', [{t: im.name, c: 'var(--ink)', line: true}, ...F.map(f => ({t: f.name, c: col(f.col), line: true}))]);
   chart('chIndex', drawIndex($('chIndex'), yrsAll, lines));
 
+  // results by sub-period (one block)
+  $('figSub').hidden = !r.subs;
+  if (r.subs) {
+    $('subSuffix').textContent = s.level === 'country' ? '' : ' (one block)';
+    const las = s.method === 'laspeyres';
+    const fs = [...F.map(f => ({name: f.name, short: f.short, col: f.col})), ...(las ? [{name: 'Residual', short: 'Resid.', col: 'cr'}] : [])];
+    const per = (st, k) => r.add ? (k < F.length ? st.eff[k] : st.res) * disp / st.len : 100 * Math.log(st.D[k]) / st.len;
+    const ser = fs.map((f, k) => ({short: f.short, col: f.col, v: r.subs.map(st => per(st, k))}));
+    const netv = r.subs.map(st => r.add ? (st.V1 - st.V0) * disp / st.len : 100 * Math.log(st.V1 / st.V0) / st.len);
+    const labs = r.subs.map(st => st.y0 + '–' + st.y1);
+    const uu = r.add ? unit + ' per year' : 'log points per year';
+    $('subCap').textContent = `${mname}, applied to each sub-period separately (${n >= 20 ? 'decades' : '5-year steps'}). Bars show the average contribution per year, in ${uu}, so that periods of different lengths can be compared; the dots show the net change per year.` + (r.add ? '' : ' Log points are close to % for small changes and add up to the net change.');
+    legend('lgSub', [...fs.map(f => ({t: f.name, c: col(f.col)})), {t: 'Net change', c: 'var(--ink)', line: true}]);
+    chart('chSub', drawStacked($('chSub'), r.subs.map(st => st.y1), ser, netv, r.add ? unit + '/yr' : 'log pts/yr', labs));
+    $('subTable').innerHTML = `<thead><tr><th>Period</th>${fs.map(f => `<th><span class="sw" style="background:${col(f.col)}"></span>${esc(f.name)}</th>`).join('')}<th>Net, per year</th><th>Net, total</th></tr></thead><tbody>`
+      + r.subs.map((st, t) => `<tr><td data-l="Period">${labs[t]}</td>${fs.map((f, k) => `<td data-l="${esc(f.name)}">${sgn(ser[k].v[t])}</td>`).join('')}<td data-l="Net, per year">${sgn(netv[t])}</td><td data-l="Net, total">${r.add ? sgn((st.V1 - st.V0) * disp) + ' ' + esc(unit) : pct((st.V1 / st.V0 - 1) * 100)}</td></tr>`).join('') + '</tbody>';
+  }
+
   // results table: factor levels for the group as one block, then effects for each view (and calculation)
   const u = r.add ? unit : '%';
   const fv = v => r.add ? sgn(v) : pct(v), ch = s.chained;
@@ -798,6 +864,29 @@ function render() {
   $('resTable').innerHTML = tb;
   $('tabCap').textContent = `${s.identity === 'kaya' ? 'Kaya' : 'IPAT'} identity, ${mname}, ${s.y0}–${s.y1}, GDP in ${GDP_LAB[s.gdp]}. Effects in ${r.add ? unit + ' (per year: ' + unit + ' per year)' : '% (CAGR: % per year)'}.` + (r.add ? ' Per-year values are totals divided by the number of years.' : ' Per-year values are geometric mean annual rates.') + (multi ? ' Factor levels (start, end, change) are for the group as one block.' : '') + (s.method === 'laspeyres' ? ' The residual is the part of the change that the Laspeyres method leaves unexplained' + (s.chained ? '; it is smaller when chained.' : '.') : '');
 
+  // contributions by country
+  let ctyCsv = [];
+  if (r.cty) {
+    const cu = r.add ? unit : 'log points', sc = r.add ? disp : 1, las = s.method === 'laspeyres';
+    const list = r.cty.map(o => ({...o, name: D.countries.find(x => x.iso === o.iso)?.name || o.iso})).sort((a, b) => b.tot - a.tot);
+    const heads = [...F.map(f => f.name), ...(las ? ['Residual'] : []), 'Total'];
+    const vals = o => [...o.eff.map(v => v * sc), ...(las ? [o.res * sc] : []), o.tot * sc];
+    const sums = heads.map((_, k) => list.reduce((t, o) => t + vals(o)[k], 0));
+    const cell = (h, v) => `<td data-l="${esc(h)}"${v < 0 ? ' class="neg"' : ''}>${sgn(v)}</td>`;
+    const show = s0 => {
+      const rows = s0 ? list : list.slice(0, 20);
+      $('ctyTable').innerHTML = `<thead><tr><th>Country</th>${heads.map((h, k) => `<th>${k < F.length ? `<span class="sw" style="background:${col(F[k].col)}"></span>` : ''}${esc(h)}</th>`).join('')}</tr></thead><tbody>`
+        + rows.map(o => `<tr><td data-l="Country">${esc(o.name)}</td>${vals(o).map((v, k) => cell(heads[k], v)).join('')}</tr>`).join('')
+        + `<tr class="tot"><td data-l="Country">All ${list.length} countries</td>${sums.map((v, k) => cell(heads[k], v)).join('')}</tr></tbody>`;
+      $('ctyMore').textContent = s0 ? 'Show the top 20 only' : `Show all ${list.length} countries`;
+      $('ctyMore').hidden = list.length <= 20;
+      $('ctyMore').onclick = () => show(!s0);
+    };
+    show(false);
+    $('ctyCap').textContent = `${mname}, period change ${s.y0}–${s.y1}, in ${r.add ? unit : 'log points (100 × weighted ln of each ratio; they add up across countries to 100 × ln of the group’s change)'}. Each country is decomposed on its own; rows are sorted by total contribution, and the last row adds them up (the “sum of countries” view above).`;
+    ctyCsv = [heads.length ? ['country', 'iso3', ...heads.map(h => h + ' (' + cu + ')')] : [], ...list.map(o => [o.name, o.iso, ...vals(o)])];
+  }
+
   // yearly data table
   const head = ['Year', `${im.short} (${unit})`, ...F.map(f => `${f.name} (${f.unit})`)];
   const body = ag.Z.map((z, t) => [z.y, fmtN(r.V[t] * disp, 5), ...F.map((f, i) => fmtN(f.d(r.X[t][i]), 5))]);
@@ -821,6 +910,7 @@ function render() {
     if (t === 0) rw.push(...rows.map(() => ''), ''); else { const z2 = st[t - 1]; rw.push(...rows.map((x, i) => r.add ? (x.id === 'R' ? z2.res : z2.eff[i]) * disp : 100 * Math.log(z2.D[i])), r.add ? z2.dV * disp : 100 * Math.log((z2.V0 + z2.dV) / z2.V0)); }
     L2.push(rw.map(q).join(','));
   });
+  if (ctyCsv.length) { L2.push(''); ctyCsv.forEach(rw => L2.push(rw.map(q).join(','))); }
   csvText = L2.join('\n');
 }
 

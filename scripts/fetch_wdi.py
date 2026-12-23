@@ -3,9 +3,9 @@
 and write them to data/wdi_kaya.json.
 
 Run from the repository root:  python scripts/fetch_wdi.py
-Only the Python standard library is needed.
+Needs the Python standard library and openpyxl (pip install openpyxl).
 """
-import json, time, urllib.request, datetime, pathlib
+import json, time, urllib.request, datetime, pathlib, re, unicodedata, io
 
 API = "https://api.worldbank.org/v2"
 SERIES = {
@@ -34,6 +34,20 @@ COMBUSTION = {
 }
 Y0, Y1 = 1960, datetime.date.today().year
 
+# Global Carbon Budget national fossil CO2 emissions (territorial and consumption-based), from ICOS.
+# Any version of the file works as a starting point: the script follows ICOS's "latest version" link.
+GCB_START = "https://meta.icos-cp.eu/objects/loCXyssaalv6DPdO6Qdj90qQ"
+MTC_TO_MTCO2 = 3.664
+GCB_NAMES = {   # GCB names that differ from World Bank names
+    "Bahamas": "BHS", "Cape Verde": "CPV", "Congo": "COG", "Democratic Republic of the Congo": "COD",
+    "Egypt": "EGY", "Faeroe Islands": "FRO", "Gambia": "GMB", "Hong Kong": "HKG", "Iran": "IRN",
+    "Kyrgyzstan": "KGZ", "Laos": "LAO", "Macao": "MAC", "Micronesia (Federated States of)": "FSM",
+    "Nauru": "NRU", "North Korea": "PRK", "Russia": "RUS", "Saint Kitts and Nevis": "KNA",
+    "Saint Lucia": "LCA", "Saint Vincent and the Grenadines": "VCT", "Slovakia": "SVK", "Somalia": "SOM",
+    "South Korea": "KOR", "State of Palestine": "PSE", "Syria": "SYR", "USA": "USA", "Venezuela": "VEN",
+    "Yemen": "YEM",
+}
+
 def get(url, tries=5):
     for i in range(tries):
         try:
@@ -43,6 +57,52 @@ def get(url, tries=5):
             if i == tries - 1:
                 raise
             time.sleep(3 * (i + 1))
+
+def norm(name):
+    return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower())
+
+def fetch_gcb(countries, years):
+    """Return ({'gcb_terr': {...}, 'gcb_cons': {...}}, info) in Mt CO2, keyed by ISO3, aligned on years."""
+    import openpyxl  # pip install openpyxl
+    meta = json.loads(urllib.request.urlopen(
+        urllib.request.Request(GCB_START, headers={"Accept": "application/json"}), timeout=120).read())
+    latest = meta.get("latestVersion") or GCB_START
+    if isinstance(latest, list):
+        latest = latest[-1]
+    meta = json.loads(urllib.request.urlopen(urllib.request.Request(latest, headers={"Accept": "application/json"}), timeout=120).read())
+    h = meta["hash"]
+    req = urllib.request.Request("https://data.icos-cp.eu/objects/" + h, headers={"Cookie": "CpLicenseAcceptedFor=" + h})
+    raw = urllib.request.urlopen(req, timeout=300).read()
+    wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    by_norm = {norm(c["name"]): c["iso"] for c in countries}
+    out = {}
+    for key, sheet in (("gcb_terr", "Territorial Emissions"), ("gcb_cons", "Consumption Emissions")):
+        rows = list(wb[sheet].iter_rows(values_only=True))
+        hdr = next(i for i, r in enumerate(rows) if r and r[0] is None and r[1] and str(r[1]).isupper() and i + 1 < len(rows) and isinstance(rows[i + 2][0], (int, float)))
+        names = rows[hdr + 1]
+        cols = {}
+        for j, n in enumerate(names):
+            if j and n:
+                iso = GCB_NAMES.get(n) or by_norm.get(norm(n))
+                if iso:
+                    cols[j] = iso
+        vals = {c["iso"]: [None] * len(years) for c in countries}
+        for r in rows[hdr + 2:]:
+            if not r or not isinstance(r[0], (int, float)):
+                continue
+            y = int(r[0])
+            if y < years[0] or y > years[-1]:
+                continue
+            for j, iso in cols.items():
+                v = r[j] if j < len(r) else None
+                if isinstance(v, (int, float)):
+                    vals[iso][y - years[0]] = float(f"{v * MTC_TO_MTCO2:.6g}")
+        out[key] = vals
+    info = {
+        "gcb_terr": {"code": "GCB " + meta["fileName"] + ", Territorial Emissions", "name": "Fossil CO2 emissions, territorial, Mt CO2 (Global Carbon Budget; fossil fuels and cement, excl. bunkers)", "lastupdated": meta.get("submission", {}).get("stop", "")[:10]},
+        "gcb_cons": {"code": "GCB " + meta["fileName"] + ", Consumption Emissions", "name": "Fossil CO2 emissions, consumption-based, Mt CO2 (Global Carbon Budget)", "lastupdated": meta.get("submission", {}).get("stop", "")[:10]},
+    }
+    return out, info
 
 def main():
     root = pathlib.Path(__file__).resolve().parents[1]
@@ -54,7 +114,7 @@ def main():
         countries.append({"iso": c["id"], "iso2": c["iso2Code"], "name": c["name"],
                           "region": c["region"]["id"], "income": c["incomeLevel"]["id"]})
     countries.sort(key=lambda c: c["name"])
-    isos = {c["iso"] for c in countries}
+    isos = sorted(c["iso"] for c in countries)   # sorted, so the file only changes when the data do
     regions = {c["region"]["id"]: c["region"]["value"].strip() for c in meta if c["region"]["id"] != "NA"}
     incomes = {c["incomeLevel"]["id"]: c["incomeLevel"]["value"].strip() for c in meta if c["region"]["id"] != "NA"}
 
@@ -100,6 +160,12 @@ def main():
     info["pop2064"] = {"code": "SP.POP.1564.TO - SP.POP.1519.FE.5Y × SP.POP.TOTL.FE.IN - SP.POP.1519.MA.5Y × SP.POP.TOTL.MA.IN",
                        "name": "Population ages 20-64, total (computed from WDI age and sex series)",
                        "lastupdated": max(info.pop(k)["lastupdated"] or "" for k in AGE)}
+
+    # Global Carbon Budget (territorial and consumption-based fossil CO2)
+    gcb, ginfo = fetch_gcb(countries, years)
+    out_series.update(gcb); info.update(ginfo)
+    for k in gcb:
+        print(k, info[k]["code"], sum(v is not None for a in gcb[k].values() for v in a))
 
     # trim trailing years that no series covers
     last = max(i for i in range(len(years)) for s in out_series.values() for a in s.values() if a[i] is not None)

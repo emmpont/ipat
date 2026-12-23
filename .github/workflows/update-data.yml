@@ -34,9 +34,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download World Bank data
+      - name: Download World Bank and Global Carbon Budget data
         if: github.event_name != 'push'
-        run: python scripts/fetch_wdi.py
+        run: |
+          pip install openpyxl
+          python scripts/fetch_wdi.py
 
       - name: Commit the data if it changed
         if: github.event_name != 'push'

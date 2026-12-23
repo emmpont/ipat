@@ -9,7 +9,7 @@ world, using World Bank (World Development Indicators) data only.
 | Option | Choices |
 |---|---|
 | Identity | IPAT: I = P × (GDP/P) × (I/GDP) · Kaya: F = P × (GDP/P) × (E/GDP) × (F/E) |
-| Impact | CO₂ from fossil fuel combustion (default) · CO₂ all sources excl. LULUCF · total GHG excl. LULUCF · primary energy use (IPAT only) |
+| Impact | CO₂ from fossil fuel combustion (default) · CO₂ all sources excl. LULUCF · total GHG excl. LULUCF · GCB territorial fossil CO₂ · GCB consumption-based fossil CO₂ (IPAT only) · primary energy use (IPAT only) |
 | Fossil share | optional split of carbon intensity into fossil share × CO₂ per unit of fossil energy (Kaya, combustion CO₂ only) |
 | GDP | market exchange rates (constant 2015 US$, from 1960) · PPP (constant 2021 int. $, from 1990) |
 | Age structure | optional split of GDP/P into (P20–64/P) × (GDP/P20–64) |
@@ -33,7 +33,7 @@ The full method, formulas and references are on the page itself, under *Methods 
 ## Data
 
 `data/wdi_kaya.json` is produced by `scripts/fetch_wdi.py` (Python standard library
-only) from the World Bank API:
+and `openpyxl`) from the World Bank API:
 
 | Variable | WDI code |
 |---|---|
@@ -46,6 +46,14 @@ only) from the World Bank API:
 | CO₂ from fossil fuel combustion, Mt (EDGAR; sum of power industry, industrial combustion, transport, buildings) | `EN.GHG.CO2.PI/IC/TR/BU.MT.CE.AR5` |
 | CO₂ excl. LULUCF, Mt CO₂e (EDGAR) | `EN.GHG.CO2.MT.CE.AR5` |
 | Total GHG excl. LULUCF, Mt CO₂e (EDGAR) | `EN.GHG.ALL.MT.CE.AR5` |
+
+Two more emission series come from the Global Carbon Budget national file on the ICOS
+Carbon Portal (the script follows ICOS's link to the latest version; needs `openpyxl`):
+
+| Variable | Source |
+|---|---|
+| Fossil CO₂, territorial, Mt CO₂ (fossil fuels and cement, excl. bunkers) | GCB, sheet *Territorial Emissions* (MtC × 3.664) |
+| Fossil CO₂, consumption-based, Mt CO₂ (IPAT only) | GCB, sheet *Consumption Emissions* (MtC × 3.664) |
 
 The workflow in `.github/workflows/update-data.yml` does two things:
 
@@ -62,7 +70,43 @@ To refresh the data locally instead:
 python scripts/fetch_wdi.py
 ```
 
+## Publishing on GitHub Pages
+
+1. Create a **public** repository (GitHub Pages on a private repository needs a paid plan).
+2. Upload the contents of this folder, keeping the structure, including the hidden
+   `.github` folder. With git:
+   ```bash
+   git init -b main
+   git add .
+   git commit -m "IPAT / Kaya explorer"
+   git remote add origin https://github.com/<you>/<repo>.git
+   git push -u origin main
+   ```
+   If you upload through the web page instead, make sure `.github/workflows/update-data.yml`
+   is included (file managers often hide folders starting with a dot).
+3. *Settings → Pages → Build and deployment → Source*: choose **GitHub Actions**.
+4. *Actions* tab: open **Update data and deploy** and click **Run workflow** once. When it
+   finishes, the site is at `https://<you>.github.io/<repo>/`.
+5. If the run fails at the commit step, go to *Settings → Actions → General → Workflow
+   permissions* and choose *Read and write permissions*.
+
+GitHub switches off scheduled workflows in a public repository after 60 days without
+activity in it, and sends an email beforehand. If that happens, re-enable the workflow
+from the *Actions* tab (or push any small change).
+
+The page fetches `data/wdi_kaya.json`, so opening `index.html` directly from disk will not
+work in most browsers. To try it locally:
+
+```bash
+python -m http.server 8000
+# then open http://localhost:8000
+```
+
+Settings are kept in the URL query string, so a configured view can be shared with
+*Copy link to these settings*.
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Data: World Bank WDI, CC BY 4.0. Original producers: IEA for energy, EDGAR/JRC for emissions.
+Code: MIT (see `LICENSE`). Data: World Bank WDI, CC BY 4.0. Cite the World Bank and the
+original producers (IEA for energy, EDGAR/JRC for emissions). Global Carbon Budget data: CC BY 4.0,
+cite Global Carbon Project (2026), doi:10.18160/GCP-2026.
