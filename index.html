@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPAT / Kaya decomposition explorer</title>
+<meta name="claude:search" content="An interactive calculator that decomposes changes in CO2 emissions, greenhouse gas emissions or energy use into IPAT or Kaya identity factors, using World Bank data. Users choose a country, region or the world, a period, GDP at market or PPP rates, an optional age-structure term and a decomposition method (LMDI, Shapley-Sun, Laspeyres). Results appear as waterfall, bar and line charts with tables and CSV export, in a clean black, white and red layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* Swiss timetable: white, black, signal red, one grey. Chart series use a validated categorical palette. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#efefef);--mute:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff3355);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--cr:light-dark(#9a9a9a,#777)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+a{color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--ink);padding:28px 20px 22px}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(30px,5vw,50px)}
+header h1 b{font-weight:800}
+header p{margin:10px 0 0;max-width:none;color:var(--mute)}
+</style>
+<header><div class="wrap">
+  <h1>IPAT <b>/</b> Kaya decomposition explorer</h1>
+  <p>Break down the change in emissions or energy use of a country, a region or the world into the arithmetic contributions of population, age structure, affluence and technology terms, using World Bank data. <span id="vintage">Loading data…</span></p>
+</div></header>
+
+<style>
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 40px;padding:0 20px 40px;max-width:1280px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+aside{padding-top:0}
+.blk{border-top:3px solid var(--ink);padding-top:12px;margin-bottom:10px}
+.blk h2{font-size:20px;margin-bottom:12px}
+@media(min-width:901px){aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding-bottom:20px}}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend,.lab{font-size:13px;font-weight:700;margin-bottom:6px;display:block;padding:0}
+.seg{display:flex;flex-wrap:wrap;border:2px solid var(--ink)}
+.seg label{flex:1 1 auto;position:relative;text-align:center}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:10px 8px;min-height:44px;font-size:14px;font-weight:600;border-inline-start:1px solid var(--line)}
+.seg label:first-child span{border-inline-start:0}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:-3px}
+.seg input:disabled+span{opacity:.35}
+select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:2px solid var(--ink);background:var(--bg);border-radius:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding-top:4px;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red);margin:2px 0 0;flex:none}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<main>
+<aside aria-label="Settings">
+  <div class="blk"><h2>Scope</h2>
+  <fieldset><legend>Identity</legend>
+    <div class="seg">
+      <label><input type="radio" name="identity" id="id-ipat" value="ipat"><span>IPAT</span></label>
+      <label><input type="radio" name="identity" id="id-kaya" value="kaya" checked><span>Kaya</span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Level</legend>
+    <div class="seg">
+      <label><input type="radio" name="level" id="lv-c" value="country"><span>Country</span></label>
+      <label><input type="radio" name="level" id="lv-r" value="region"><span>Region</span></label>
+      <label><input type="radio" name="level" id="lv-w" value="world" checked><span>World</span></label>
+    </div>
+    <div style="margin-top:8px"><select id="entity" aria-label="Country or region"></select></div>
+  </fieldset>
+  <fieldset><legend>Period</legend>
+    <div class="row2">
+      <select id="y0" aria-label="Start year"></select>
+      <select id="y1" aria-label="End year"></select>
+    </div>
+  </fieldset>
+  </div>
+  <div class="blk"><h2>Measurement</h2>
+  <fieldset><legend>Impact</legend>
+    <select id="impact">
+      <option value="co2comb" selected>CO₂ from fossil fuel combustion (Mt CO₂)</option>
+      <option value="co2">CO₂, all sources excl. LULUCF (Mt CO₂)</option>
+      <option value="ghg">Total GHG excl. LULUCF (Mt CO₂e)</option>
+      <option value="energy">Primary energy use (EJ) — IPAT only</option>
+    </select>
+  </fieldset>
+  <fieldset id="fossilBox">
+    <label class="chk"><input type="checkbox" id="fossil"><span>Split by fossil share of energy</span></label>
+  </fieldset>
+  <fieldset><legend>GDP</legend>
+    <div class="seg">
+      <label><input type="radio" name="gdp" id="gdp-mer" value="mer"><span>Market rates</span></label>
+      <label><input type="radio" name="gdp" id="gdp-ppp" value="ppp" checked><span>PPP</span></label>
+    </div>
+    <p class="hint" id="gdpHint"></p>
+  </fieldset>
+  <fieldset>
+    <label class="chk"><input type="checkbox" id="age"><span>Split GDP per capita by 20–64 population</span></label>
+  </fieldset>
+  <fieldset><legend>Decomposition</legend>
+    <select id="method">
+      <option value="lmdi_add">LMDI-I, additive</option>
+      <option value="lmdi_mul">LMDI-I, multiplicative</option>
+      <option value="shapley">Shapley / Sun, additive</option>
+      <option value="laspeyres">Laspeyres, additive (with residual)</option>
+    </select>
+  </fieldset>
+  <fieldset>
+    <label class="chk"><input type="checkbox" id="chained"><span>Show chained yearly results</span></label>
+  </fieldset>
+  </div>
+</aside>
+
+<style>
+section.res{border-top:3px solid var(--ink);padding-top:14px}
+#headline{font-size:clamp(24px,3.4vw,36px);max-width:26ch}
+#sub{margin:10px 0 0;max-width:72ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:22px 0 8px;border-top:1px solid var(--line)}
+.kpi{padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+.kpi div{font-size:13px;color:var(--mute)}
+.kpi strong{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{font-size:13px;color:var(--mute)}
+.err{border-left:6px solid var(--red);padding:12px 16px;background:var(--soft);margin:16px 0}
+.cov{font-size:14px;color:var(--mute);margin:8px 0 0}
+.cov details{display:inline}
+.cov summary{cursor:pointer;display:inline;text-decoration:underline}
+</style>
+<div>
+<section class="res" aria-live="polite">
+  <h2 id="headline">Loading…</h2>
+  <p id="sub"></p>
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cov" id="cov"></div>
+</section>
+
+<style>
+.fig{margin-top:34px}
+.fig h3{font-size:22px}
+.fig p.cap{margin:6px 0 12px;color:var(--mute);font-size:14px;max-width:75ch}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}
+.chart text.v{fill:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.chart .ax{stroke:var(--ink);stroke-width:1}
+.chart .gr{stroke:var(--line);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:2px solid var(--ink);padding:8px 10px;font-size:13px;line-height:1.4;min-width:150px;max-width:280px;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.tip b{display:block;margin-bottom:2px}
+.tip i{display:inline-block;width:10px;height:10px;margin-right:6px;font-style:normal}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;display:inline-block;border:1px solid var(--ink)}
+.legend i.ln{border:0}
+.legend i.ln{height:3px;width:18px}
+</style>
+<section class="fig" id="figTotal">
+  <h3>Contributions to the change</h3>
+  <p class="cap" id="totCap"></p>
+  <div class="legend" id="lgTotal"></div>
+  <div class="chart" id="chTotal"></div>
+</section>
+<section class="fig" id="figAnnual">
+  <h3>Year-on-year contributions</h3>
+  <p class="cap" id="annCap"></p>
+  <div class="legend" id="lgAnnual"></div>
+  <div class="chart" id="chAnnual"></div>
+</section>
+<section class="fig" id="figIndex">
+  <h3>Factors and impact, indexed<span id="idxSuffix"></span></h3>
+  <p class="cap" id="idxCap"></p>
+  <div class="legend" id="lgIndex"></div>
+  <div class="chart" id="chIndex"></div>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{border-bottom:2px solid var(--ink);font-weight:700;font-size:13px}
+tr.net td{font-weight:700;border-top:2px solid var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;margin-right:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.btn{min-height:44px;padding:10px 16px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer;font-size:14px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--red)}
+#toast{font-size:14px;color:var(--mute);align-self:center}
+details.data summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+details.data summary::before{content:'▸'}details.data[open] summary::before{content:'▾'}
+#resTable td:first-child{min-width:13em}#resTable td:nth-child(2){min-width:6em}
+#resTable thead th{vertical-align:bottom}#resTable thead tr+tr th{white-space:nowrap}#resTable thead tr:first-child th[colspan]{text-align:center;border-bottom:1px solid var(--line)}
+#srcTable td:nth-child(n+3){white-space:nowrap}
+</style>
+<section class="fig" id="figTable">
+  <h3>Results table</h3>
+  <p class="cap" id="tabCap"></p>
+  <div class="scroll"><table class="stack" id="resTable"></table></div>
+  <div class="btns">
+    <button class="btn pri" id="dlCsv" type="button">Download CSV</button>
+    <button class="btn" id="cpCsv" type="button">Copy CSV</button>
+    <button class="btn" id="cpLink" type="button">Copy link to these settings</button>
+    <span id="toast" role="status"></span>
+  </div>
+  <details class="data"><summary>Yearly data used in the calculation</summary>
+    <div class="scroll"><table id="yrTable"></table></div>
+  </details>
+</section>
+
+<style>
+.mwrap{max-width:1280px;margin:0 auto;padding:0 20px 48px}
+.methods{margin-top:8px;border-top:3px solid var(--ink);padding-top:14px}
+.methods p,.methods ul{max-width:120ch}
+.methods h2{margin-bottom:6px}
+.methods h3{font-size:22px;margin:28px 0 8px}
+.methods h3:first-of-type{margin-top:24px}
+.methods p,.methods li{font-size:15px}
+.eq{font-family:Cambria,'Times New Roman',serif;font-size:17px;background:var(--soft);padding:10px 14px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.methods table{font-size:13px}
+.methods td,.methods th{text-align:left}
+.refs li{margin-bottom:6px}
+</style>
+
+</div>
+</main>
+<div class="mwrap">
+<section class="methods" id="methods">
+  <h2>Methods and data</h2>
+
+  <h3>Identities</h3>
+  <p>Both identities write the impact <i>I</i> as a product of factors. The product is exact, so the factors account arithmetically for all of the change in <i>I</i> (see the limits below).</p>
+  <div class="eq">IPAT:&nbsp; I = P × (GDP / P) × (I / GDP)</div>
+  <div class="eq">Kaya:&nbsp; F = P × (GDP / P) × (E / GDP) × (F / E)</div>
+  <div class="eq">Kaya with fossil share:&nbsp; F = P × (GDP / P) × (E / GDP) × (E<sub>f</sub> / E) × (F / E<sub>f</sub>)</div>
+  <p>With the age-structure option, GDP per capita is split in two, where <i>W</i> is the population aged 20–64:</p>
+  <div class="eq">GDP / P = (W / P) × (GDP / W)</div>
+  <p>The first term is a demographic composition effect. The second is output per working-age person, an approximation: it does not measure employment or hours worked. The usual statistical definition of working age is 15–64, used by the World Bank and in the UN's standard dependency ratio. The page uses 20–64, as in the UN's population ageing reports and the OECD's old-age to working-age ratio, because most people aged 15–19 are still in education. WDI does not publish the 20–64 population directly: it is computed as the 15–64 population minus the 15–19 age group (WDI's 15–19 shares of the female and male populations).</p>
+
+  <h3>Decomposition methods</h3>
+  <p>For a step from year 0 to year 1, with factors <i>x</i><sub>i</sub> and <i>V</i> = ∏ <i>x</i><sub>i</sub>:</p>
+  <ul>
+    <li><b>LMDI-I, additive</b> (Ang 2005): ΔV<sub>i</sub> = L(V<sup>1</sup>, V<sup>0</sup>) · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>), where L(a, b) = (a − b) / (ln a − ln b). Effects sum exactly to ΔV, with no residual.</li>
+    <li><b>LMDI-I, multiplicative</b>: D<sub>i</sub> = exp[ w · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>) ]. With a single aggregate (no sub-sectors), as here, w = 1, so D<sub>i</sub> is the factor's own ratio and ∏ D<sub>i</sub> = V<sup>1</sup>/V<sup>0</sup>. This matches the growth-rate decomposition used, for example, in IPCC AR6. For the same reason, chained and period results are identical with this method.</li>
+    <li><b>Shapley / Sun</b> (Sun 1998; Albrecht et al. 2002): each factor's effect is its average marginal contribution over all orders in which factors can switch from year-0 to year-1 values. It is exact and symmetric. With four factors it equals Sun's refined Laspeyres method.</li>
+    <li><b>Laspeyres</b>: ΔV<sub>i</sub> = V<sup>0</sup> · (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup> − 1), changing one factor at a time. Interaction terms are left in a residual, shown separately. Useful to show why exact methods are preferred (Ang 2004).</li>
+  </ul>
+  <p>By default the page shows the <b>period change</b>: the formula applied once, from the start year to the end year. The option <i>Show chained yearly results</i> adds the <b>chained yearly</b> calculation, which applies it to each pair of consecutive years and adds up the yearly effects (multiplies them, for multiplicative effects); it follows the path between the two years, so it can differ from the period change when factors move unevenly. Effects are given as a <b>total over the period</b>, with the <b>average per year</b> in brackets: additive totals divided by the number of years, or the geometric mean annual rate for multiplicative effects. The yearly chart shows multiplicative contributions as 100 × ln D<sub>i</sub> (log points), which add up to the total log change.</p>
+
+  <h3>One block or sum of parts</h3>
+  <p>For a region or the world, the page decomposes the change in two or three ways, shown side by side. <b>One block</b> treats the group as a single unit: its population, GDP, energy and emissions are summed and the identity is applied to the totals. <b>Sum of countries</b> decomposes each member country separately and adds up the effects; for the world, <b>sum of IPCC regions</b> does the same with the ten AR6 regions (countries not assigned to an AR6 region form one extra unit). All views add up to the same net change, but they split it differently.</p>
+  <p>The difference is a composition effect. In one block, each additional person is valued at the group's average emissions per person; summed country by country, each country's population growth is valued at its own emissions. Since 1990 most population growth has been in countries with low emissions per person, so the population term is much smaller when summed over countries (Satterthwaite 2009). Conversely, the shift of population towards lower-income countries holds down the group's average GDP per person, so the GDP-per-capita term is larger when summed over countries, and the energy-intensity term more negative. Because a country's GDP grows at the same rate in PPP and at market rates, the sum-of-countries results barely depend on that choice. In multiplicative mode, the sums use LMDI-I weights L(V<sub>u</sub>) / L(V) for each unit u (Ang 2005); with Laspeyres, the units' residuals are added up.</p>
+
+  <h3>Regions and the world</h3>
+  <p>Regional and world totals are rebuilt from country data. A country is included only if every variable needed is available and positive in <b>every</b> year of the chosen period, so the set of countries is the same in all years. Most exclusions are small economies and territories: the IEA energy series in WDI covers about 150 countries, often from a later year for small ones, and PPP GDP starts in 1990 and is missing for a few countries (e.g. Venezuela, Syria, Yemen, North Korea, Cuba). The list of excluded countries shows the missing variables. Ratios are computed on sums (e.g. regional GDP per capita = Σ GDP / Σ P). The coverage line under the key figures shows the share of the group's population and impact that this covers. Group composition is fixed at today's membership and classification for the whole period: World Bank regions and income groups (current fiscal-year classification), the ten IPCC AR6 regions (IPCC 2022, Annex II, as used in AR6 and by Lamb et al. 2021), EU-27 and OECD (38 members). The AR6 lists name countries only: territories such as Hong Kong SAR, Macao SAR, Puerto Rico, Kosovo or Greenland are not assigned to an AR6 region and appear only in world totals. World Bank aggregates published in WDI are not used, because their coverage varies by indicator.</p>
+
+  <h3>Data</h3>
+  <p>All series come from the World Bank's World Development Indicators API. The repository's GitHub Action refreshes them monthly.</p>
+  <div class="scroll"><table id="srcTable"></table></div>
+  <p><b>Emissions.</b> The default impact is CO₂ from fossil fuel combustion: the sum of EDGAR's four energy-combustion sectors (power industry, industrial combustion, transport, buildings). This matches the energy data in the identity, and is the perimeter used in Kaya decompositions such as Le Quéré et al. (2019) and IPCC AR6 WGIII Chapter 2 (Dhakal et al. 2022). The alternative "all sources" series adds industrial processes (mainly cement), fugitive emissions, agriculture and waste; in a Kaya identity these end up in the carbon intensity of energy although they do not come from energy use. With total GHG, that factor also mixes in methane, nitrous oxide and fluorinated gases: interpret it with care.</p>
+  <p><b>Energy.</b> Energy use is the IEA's total energy supply as published in WDI. Primary electricity is counted with the physical energy content method (nuclear at 33% efficiency, hydro and other renewables at 100%). The fossil share is WDI's fossil fuel energy consumption (coal, oil, petroleum and natural gas products, % of total, from the IEA). With the fossil-share option, carbon intensity of energy is split into fossil share × CO₂ per unit of fossil energy, as in Peters et al. (2017) and Le Quéré et al. (2019). The second term reflects the mix of coal, oil and gas (and any carbon capture), but since emissions come from EDGAR and energy from the IEA, it also absorbs differences between the two sources.</p>
+  <p>PPP GDP and energy start in 1990, emissions in 1970, which sets the earliest start year for each configuration.</p>
+
+  <h3>GDP at PPP or market exchange rates</h3>
+  <p>Within one country, the two World Bank series grow at exactly the same rate: both are the country's constant-price GDP converted to dollars with one fixed base-year rate. A country's decomposition is therefore the same with either. The choice matters only for regions and the world, where it sets each country's weight in the sums. PPP gives more weight to lower-income, faster-growing economies, so it raises the growth of world GDP per capita and makes the fall in energy intensity steeper; emissions, population and energy are unchanged. PPP is the convention for comparing energy and emission intensities across countries (SDG indicator 7.3.1; the per-GDP indicators of IPCC AR6), and Nordhaus (2007) recommends PPP weights for aggregating output across regions. Raupach et al. (2007) show both and find similar regional patterns. PPP is the default here, but several published decompositions use market rates, so check which one a comparison uses.</p>
+
+  <h3>Average per year (CAGR)</h3>
+  <p>In multiplicative mode, the value in brackets is the compound annual growth rate (CAGR) attributable to each factor, (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>)<sup>1/n</sup> − 1, the form used in IPCC AR6 WGIII figures. Factor CAGRs add up only approximately to the impact's CAGR; their logarithms add up exactly.</p>
+
+  <h3>What these identities can and cannot tell</h3>
+  <p>IPAT and Kaya are accounting identities: they hold by definition, whatever the data. A decomposition therefore describes how a change can be split arithmetically between terms. It does not show that one term caused the change, and the page's wording ("contribution", "term", "associated with") is meant in that accounting sense. Points to keep in mind:</p>
+  <ul>
+    <li><b>Each effect is a counterfactual.</b> It is the change that would have occurred if that term alone had moved and the others had stayed at their initial values. In reality the terms are not independent: population, income and technology shape one another (demographic transition and growth, efficiency gains that lower costs and raise use, structural change that moves both GDP and intensity). Reducing one term does not guarantee a lower impact if the others adjust (Alcott 2010). Chertow (2000) traces how the same identity has been read to blame population, affluence or technology in turn.</li>
+    <li><b>Testing causal hypotheses needs a statistical model.</b> STIRPAT recasts IPAT as a regression, so the elasticity of impact with respect to population or affluence is estimated rather than fixed at one, and other drivers can be tested (Dietz &amp; Rosa 1994; York, Rosa &amp; Dietz 2003). Reviews of that literature find emissions rising roughly in proportion to population across countries, with estimates that vary widely over time and between specifications, and mostly weak results for age structure as measured by standard World Bank age groups (Rosa &amp; Dietz 2012; Liddle 2014).</li>
+    <li><b>The split depends on choices.</b> The factors chosen, the decomposition method, GDP at market rates or PPP, and adding the age-structure term all move part of the change from one term to another. There is no single "true" attribution (Ang 2004). The technology or intensity term is a ratio computed from the others, so it absorbs everything else: economic structure, prices, behaviour, climate, measurement error.</li>
+    <li><b>Averages hide distribution.</b> The population term values each additional person at the average impact per person, although impacts per person differ greatly between and within countries, by income, age and household. Households, ageing and urbanisation matter in their own right (O'Neill et al. 2012).</li>
+    <li><b>Emissions are counted where they are produced.</b> Territorial accounts ignore emissions embodied in trade, which grew substantially from 1990 onwards (Peters et al. 2011). A falling intensity term can partly reflect production moving abroad.</li>
+  </ul>
+
+  <h3>References</h3>
+  <ul class="refs">
+    <li>Albrecht J., François D., Schoors K. (2002). A Shapley decomposition of carbon emissions without residuals. <i>Energy Policy</i> 30(9): 727–736.</li>
+    <li>Alcott B. (2010). Impact caps: why population, affluence and technology strategies should be abandoned. <i>Journal of Cleaner Production</i> 18(6): 552–560.</li>
+    <li>Ang B.W. (2004). Decomposition analysis for policymaking in energy: which is the preferred method? <i>Energy Policy</i> 32(9): 1131–1139.</li>
+    <li>Ang B.W. (2005). The LMDI approach to decomposition analysis: a practical guide. <i>Energy Policy</i> 33(7): 867–871.</li>
+    <li>Ang B.W. (2015). LMDI decomposition approach: a guide for implementation. <i>Energy Policy</i> 86: 233–238.</li>
+    <li>Chertow M.R. (2000). The IPAT equation and its variants. <i>Journal of Industrial Ecology</i> 4(4): 13–29.</li>
+    <li>Dietz T., Rosa E.A. (1994). Rethinking the environmental impacts of population, affluence and technology. <i>Human Ecology Review</i> 1: 277–300.</li>
+    <li>Dhakal S., Minx J.C., Toth F.L. et al. (2022). Emissions trends and drivers. In <i>Climate Change 2022: Mitigation of Climate Change</i>, Contribution of Working Group III to the Sixth Assessment Report of the IPCC, Chapter 2. Cambridge University Press.</li>
+    <li>Ehrlich P.R., Holdren J.P. (1971). Impact of population growth. <i>Science</i> 171(3977): 1212–1217.</li>
+    <li>IPCC (2022). Annex II: Definitions, units and conventions. In <i>Climate Change 2022: Mitigation of Climate Change</i>, Contribution of Working Group III to the Sixth Assessment Report of the IPCC, pp. 1821–1840. Cambridge University Press.</li>
+    <li>Kaya Y., Yokobori K. (eds) (1997). <i>Environment, Energy, and Economy: Strategies for Sustainability</i>. United Nations University Press.</li>
+    <li>Lamb W.F. et al. (2021). A review of trends and drivers of greenhouse gas emissions by sector from 1990 to 2018. <i>Environmental Research Letters</i> 16(7): 073005.</li>
+    <li>Le Quéré C., Korsbakken J.I., Wilson C. et al. (2019). Drivers of declining CO₂ emissions in 18 developed economies. <i>Nature Climate Change</i> 9(3): 213–217.</li>
+    <li>Liddle B. (2014). Impact of population, age structure, and urbanization on carbon emissions/energy consumption: evidence from macro-level, cross-country analyses. <i>Population and Environment</i> 35(3): 286–304.</li>
+    <li>Nordhaus W. (2007). Alternative measures of output in global economic-environmental models: purchasing power parity or market exchange rates? <i>Energy Economics</i> 29(3): 349–372.</li>
+    <li>O'Neill B.C., Liddle B., Jiang L., Smith K.R., Pachauri S., Dalton M., Fuchs R. (2012). Demographic change and carbon dioxide emissions. <i>The Lancet</i> 380(9837): 157–164.</li>
+    <li>Peters G.P., Minx J.C., Weber C.L., Edenhofer O. (2011). Growth in emission transfers via international trade from 1990 to 2008. <i>PNAS</i> 108(21): 8903–8908.</li>
+    <li>Peters G.P., Andrew R.M., Canadell J.G. et al. (2017). Key indicators to track current progress and future ambition of the Paris Agreement. <i>Nature Climate Change</i> 7(2): 118–122.</li>
+    <li>Raupach M.R., Marland G., Ciais P. et al. (2007). Global and regional drivers of accelerating CO₂ emissions. <i>PNAS</i> 104(24): 10288–10293.</li>
+    <li>Rosa E.A., Dietz T. (2012). Human drivers of national greenhouse-gas emissions. <i>Nature Climate Change</i> 2(8): 581–586.</li>
+    <li>Satterthwaite D. (2009). The implications of population growth and urbanization for climate change. <i>Environment and Urbanization</i> 21(2): 545–567.</li>
+    <li>Sun J.W. (1998). Changes in energy consumption and energy intensity: a complete decomposition model. <i>Energy Economics</i> 20(1): 85–100.</li>
+    <li>York R., Rosa E.A., Dietz T. (2003). STIRPAT, IPAT and ImPACT: analytic tools for unpacking the driving forces of environmental impacts. <i>Ecological Economics</i> 46(3): 351–365.</li>
+    <li>World Bank. World Development Indicators. <a href="https://datatopics.worldbank.org/world-development-indicators/">datatopics.worldbank.org/world-development-indicators</a>.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
+const setRadio = (n, v) => { const e = document.querySelector(`input[name=${n}][value="${v}"]`); if (e) e.checked = true; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const EU27 = 'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE'.split(' ');
+const OECD = 'AUS AUT BEL CAN CHL COL CRI CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ISR ITA JPN KOR LVA LTU LUX MEX NLD NZL NOR POL PRT SVK SVN ESP SWE CHE TUR GBR USA'.split(' ');
+// IPCC AR6 WGIII Annex II, low-level classification (10 regions); WB codes. Territories not listed there are left out.
+const AR6 = [
+  ['AFR', 'Africa', 'DZA AGO BEN BWA BFA BDI CIV CPV CMR CAF TCD COM COG COD DJI EGY GNQ ERI SWZ ETH GAB GMB GHA GIN GNB KEN LSO LBR LBY MDG MWI MLI MRT MUS MAR MOZ NAM NER NGA RWA STP SEN SYC SLE SOM ZAF SSD SDN TGO TUN UGA TZA ZMB ZWE'],
+  ['AJNZ', 'Australia, Japan and New Zealand', 'AUS JPN NZL'],
+  ['EAS', 'Eastern Asia', 'CHN KOR PRK MNG'],
+  ['EEWCA', 'Eastern Europe and West-Central Asia', 'ARM AZE BLR GEO KAZ KGZ MDA RUS TJK TKM UKR UZB'],
+  ['EUR', 'Europe', 'ALB AND AUT BEL BIH BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN ISL IRL ITA LVA LIE LTU LUX MLT MCO MNE NLD MKD NOR POL PRT ROU SMR SRB SVK SVN ESP SWE CHE TUR GBR'],
+  ['LAM', 'Latin America and Caribbean', 'ATG ARG BHS BRB BLZ BOL BRA CHL COL CRI CUB DMA DOM ECU SLV GRD GTM GUY HTI HND JAM MEX NIC PAN PRY PER KNA LCA VCT SUR TTO URY VEN'],
+  ['MEA', 'Middle East', 'BHR IRN IRQ ISR JOR KWT LBN OMN QAT SAU PSE SYR ARE YEM'],
+  ['NAM', 'North America', 'CAN USA'],
+  ['SEA', 'South-East Asia and Pacific', 'BRN KHM COK FJI IDN KIR LAO MYS MHL FSM MMR NRU NIU PLW PNG PHL WSM SGP SLB THA TLS TON TUV VUT VNM'],
+  ['SAS', 'Southern Asia', 'AFG BGD BTN IND MDV NPL PAK LKA']
+];
+const KGOE_MJ = 41.868;
+const SHORT = {pop: 'population', pop2064: 'population 20–64', gdp_mer: 'GDP', gdp_ppp: 'GDP PPP', energy_pc: 'energy', fossil_pct: 'fossil share', co2: 'CO₂', co2comb: 'CO₂', ghg: 'GHG'};            // 1 kg of oil equivalent = 41.868 MJ
+const GDP_LAB = {mer: 'constant 2015 US$', ppp: 'constant 2021 PPP $'};
+const IMP = {
+  co2comb: {key: 'co2comb', name: 'CO₂ emissions from fossil fuel combustion', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
+  co2:    {key: 'co2', name: 'CO₂ emissions (all sources)', short: 'CO₂', unit: 'Mt CO₂', scale: 1},
+  ghg:    {key: 'ghg', name: 'GHG emissions', short: 'GHG', unit: 'Mt CO₂e', scale: 1},
+  energy: {key: 'energy_pc', name: 'Primary energy use', short: 'Energy', sub: 'energy use', unit: 'EJ', scale: KGOE_MJ * 1e-12}
+};
+const fmtN = (v, d = 3) => {
+  if (v == null || !isFinite(v)) return '–';
+  const a = Math.abs(v);
+  const s = a >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toLocaleString('en-US', {maximumSignificantDigits: d});
+  return s.replace('-', '−');
+};
+const sgn = (v, d) => (v > 0 ? '+' : '') + fmtN(v, d);
+const pct = (v, d = 3) => sgn(v, d) + '%';
+
+let D = null, first = {}, last = {}, R = null;
+
+/* ---------- data ---------- */
+async function load() {
+  const res = await fetch('data/wdi_kaya.json');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('vintage').textContent = `Loading data… ${(got / 1024).toFixed(0)} KB`; }
+  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  D = JSON.parse(new TextDecoder().decode(buf));
+  const Y0 = D.years[0];
+  for (const k in D.series) {
+    let f = 1e9, l = -1e9;
+    for (const iso in D.series[k]) D.series[k][iso].forEach((v, i) => { if (v != null) { f = Math.min(f, Y0 + i); l = Math.max(l, Y0 + i); } });
+    first[k] = f; last[k] = l;
+  }
+  const upd = Object.values(D.series_info).map(s => s.lastupdated).sort().pop();
+  $('vintage').textContent = `Data: World Bank WDI, last updated ${upd} (retrieved ${D.retrieved}).`;
+  $('srcTable').innerHTML = '<thead><tr><th>Variable</th><th>WDI code</th><th>Years</th><th>Updated</th></tr></thead><tbody>' +
+    Object.entries(D.series_info).map(([k, s]) => `<tr><td>${esc(s.name)}</td><td><code>${esc(s.code)}</code></td><td>${first[k]}–${last[k]}</td><td>${esc(s.lastupdated)}</td></tr>`).join('') + '</tbody>';
+}
+const val = (k, iso, y) => { const a = D.series[k][iso]; const v = a ? a[y - D.years[0]] : null; return v; };
+
+function groups() {
+  const g = [];
+  for (const [id, n, l] of AR6) g.push({id: 'AR6_' + id, name: n, kind: 'IPCC AR6 regions (10)', isos: l.split(' ')});
+  for (const [id, n] of Object.entries(D.regions).sort((a, b) => a[1].localeCompare(b[1]))) g.push({id: 'R_' + id, name: n, kind: 'World Bank regions', isos: D.countries.filter(c => c.region === id).map(c => c.iso)});
+  for (const id of ['HIC', 'UMC', 'LMC', 'LIC']) g.push({id: 'I_' + id, name: D.incomes[id], kind: 'Income groups', isos: D.countries.filter(c => c.income === id).map(c => c.iso)});
+  g.push({id: 'EU27', name: 'European Union (EU-27)', kind: 'Other groups', isos: EU27});
+  g.push({id: 'OECD', name: 'OECD members (38)', kind: 'Other groups', isos: OECD});
+  return g;
+}
+
+/* ---------- configuration ---------- */
+function config() {
+  const s = {identity: radio('identity'), impact: $('impact').value, gdp: radio('gdp'), age: $('age').checked, level: radio('level'),
+    entity: $('entity').value, y0: +$('y0').value, y1: +$('y1').value, method: $('method').value, chained: $('chained').checked,
+    fossil: $('fossil').checked && radio('identity') === 'kaya' && $('impact').value === 'co2comb'};
+  const im = IMP[s.impact], gk = s.gdp === 'mer' ? 'gdp_mer' : 'gdp_ppp', gl = GDP_LAB[s.gdp];
+  const need = ['pop', gk, im.key];
+  if (s.identity === 'kaya' && !need.includes('energy_pc')) need.push('energy_pc');
+  if (s.age) need.push('pop2064');
+  if (s.fossil) need.push('fossil_pct');
+  const F = [];
+  F.push({id: 'P', name: 'Population', short: 'Pop.', col: 'c1', unit: 'million', f: z => z.P, d: v => v / 1e6});
+  if (s.age) {
+    F.push({id: 'W', name: 'Age structure (share aged 20–64)', short: 'Age', col: 'c2', unit: '%', f: z => z.W / z.P, d: v => v * 100});
+    F.push({id: 'A', name: 'GDP per person aged 20–64', short: 'GDP/W', col: 'c3', unit: gl, f: z => z.G / z.W, d: v => v});
+  } else F.push({id: 'A', name: 'GDP per capita', short: 'GDP/cap', col: 'c3', unit: gl, f: z => z.G / z.P, d: v => v});
+  if (s.identity === 'kaya') {
+    F.push({id: 'EG', name: 'Energy intensity of GDP', short: 'E/GDP', col: 'c4', unit: 'MJ per $', f: z => z.E / z.G, d: v => v * KGOE_MJ});
+    if (s.fossil) {
+      F.push({id: 'FS', name: 'Fossil share of energy', short: 'Fossil %', col: 'c5', unit: '%', f: z => z.Ef / z.E, d: v => v * 100});
+      F.push({id: 'CF', name: 'CO₂ intensity of fossil energy', short: 'CO₂/fossil', col: 'c6', unit: 'kg CO₂ per GJ', f: z => z.I / z.Ef, d: v => v * 1e9 / (KGOE_MJ / 1000)});
+    } else F.push({id: 'IE', name: (s.impact === 'ghg' ? 'GHG' : 'Carbon') + ' intensity of energy', short: im.short + '/E', col: 'c5',
+      unit: (s.impact === 'ghg' ? 'kg CO₂e' : 'kg CO₂') + ' per GJ', f: z => z.I / z.E, d: v => v * 1e9 / (KGOE_MJ / 1000)});
+  } else {
+    F.push({id: 'T', name: 'Technology (' + (s.impact === 'energy' ? 'energy' : im.short) + ' per unit of GDP)', short: im.short + '/GDP', col: 'c4',
+      unit: s.impact === 'energy' ? 'MJ per $' : (s.impact === 'ghg' ? 'kg CO₂e per $' : 'kg CO₂ per $'),
+      f: z => z.I / z.G, d: v => s.impact === 'energy' ? v * KGOE_MJ : v * 1e9});
+  }
+  return {s, im, gk, need, F};
+}
+
+function yearBounds(need) { return [Math.max(...need.map(k => first[k])), Math.min(...need.map(k => last[k]))]; }
+
+/* ---------- controls ---------- */
+function fillEntity() {
+  const lv = radio('level'), sel = $('entity'), prev = sel.value;
+  if (lv === 'country') sel.innerHTML = D.countries.map(c => `<option value="${esc(c.iso)}">${esc(c.name)}</option>`).join('');
+  else if (lv === 'region') {
+    const g = groups(); const kinds = [...new Set(g.map(x => x.kind))];
+    sel.innerHTML = kinds.map(k => `<optgroup label="${esc(k)}">` + g.filter(x => x.kind === k).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('') + '</optgroup>').join('');
+  } else sel.innerHTML = '<option value="WLD">World (all countries with complete data)</option>';
+  sel.disabled = lv === 'world';
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if (lv === 'country') sel.value = defaultCountry();
+}
+// Default country: the region of the browser's language settings (e.g. fr-FR → France), else the first country with complete data
+function defaultCountry() {
+  const tags = [...(navigator.languages || []), navigator.language];
+  try { tags.push(Intl.DateTimeFormat().resolvedOptions().locale); } catch (e) {}
+  for (const t of tags) {
+    let reg = null;
+    try { reg = new Intl.Locale(t).maximize().region; } catch (e) { reg = (String(t).split(/[-_]/)[1] || '').toUpperCase(); }
+    const c = reg && D.countries.find(x => x.iso2 === reg);
+    if (c) return c.iso;
+  }
+  const {s, need} = config(), yrs = []; for (let y = s.y0; y <= s.y1; y++) yrs.push(y);
+  return (D.countries.find(c => need.every(k => yrs.every(y => val(k, c.iso, y) > 0))) || D.countries[0]).iso;
+}
+function fillYears() {
+  const {s, need} = config(); const [a, b] = yearBounds(need);
+  const keep0 = +$('y0').value || a, keep1 = +$('y1').value || b;
+  const opts = []; for (let y = a; y <= b; y++) opts.push(`<option>${y}</option>`);
+  $('y0').innerHTML = opts.slice(0, -1).join(''); $('y1').innerHTML = opts.slice(1).join('');
+  $('y0').value = Math.min(Math.max(keep0, a), b - 1); $('y1').value = Math.max(Math.min(keep1, b), a + 1);
+  if (+$('y1').value <= +$('y0').value) $('y1').value = Math.min(+$('y0').value + 1, b);
+  $('gdpHint').textContent = s.gdp === 'mer' ? 'GDP in constant 2015 US$, from 1960.' : 'GDP in constant 2021 international $ (PPP), from 1990.';
+}
+function syncControls() {
+  const kaya = radio('identity') === 'kaya';
+  const eo = $('impact').querySelector('option[value=energy]'); eo.disabled = kaya;
+  if (kaya && $('impact').value === 'energy') $('impact').value = 'co2comb';
+  $('fossilBox').hidden = !(kaya && $('impact').value === 'co2comb');
+}
+
+/* ---------- aggregation ---------- */
+function aggregate(c) {
+  const {s, im, gk, need} = c;
+  let members, label;
+  if (s.level === 'country') { members = [s.entity]; label = D.countries.find(x => x.iso === s.entity)?.name || s.entity; }
+  else if (s.level === 'region') { const g = groups().find(x => x.id === s.entity); members = g.isos.filter(i => D.series.pop[i]); label = g.name; }
+  else { members = D.countries.map(x => x.iso); label = 'World'; }
+  const yrs = []; for (let y = s.y0; y <= s.y1; y++) yrs.push(y);
+  const inc = [], exc = [];
+  for (const iso of members) {
+    const miss = [];
+    for (const k of need) { const bad = yrs.filter(y => !(val(k, iso, y) > 0)); if (bad.length) miss.push([k, bad]); }
+    (miss.length ? exc : inc).push(miss.length ? {iso, miss} : iso);
+  }
+  const makeZ = list => yrs.map(y => {
+    const z = {y, P: 0, W: 0, G: 0, E: 0, Ef: 0, I: 0};
+    for (const iso of list) {
+      const p = val('pop', iso, y); z.P += p; z.G += val(gk, iso, y);
+      if (need.includes('pop2064')) z.W += val('pop2064', iso, y);
+      if (need.includes('energy_pc')) z.E += val('energy_pc', iso, y) * p;
+      if (need.includes('fossil_pct')) z.Ef += val('energy_pc', iso, y) * p * val('fossil_pct', iso, y) / 100;
+      if (im.key !== 'energy_pc') z.I += val(im.key, iso, y);
+    }
+    if (im.key === 'energy_pc') z.I = z.E;
+    return z;
+  });
+  const Z = makeZ(inc);
+  // coverage in end year among members reporting each variable
+  const yb = s.y1, sum = (k, set, mul) => set.reduce((t, i) => { const v = val(k, i, yb); return t + (v > 0 ? v * (mul ? (val('pop', i, yb) || 0) : 1) : 0); }, 0);
+  const isEnergy = im.key === 'energy_pc';
+  const cov = {n: inc.length, m: members.length,
+    pop: sum('pop', inc) / (sum('pop', members) || 1),
+    imp: sum(im.key, inc, isEnergy) / (sum(im.key, members, isEnergy) || 1)};
+  return {label, Z, inc, exc, cov, makeZ};
+}
+
+/* ---------- decomposition ---------- */
+const L = (a, b) => Math.abs(a - b) < 1e-12 * Math.max(a, b) ? a : (a - b) / (Math.log(a) - Math.log(b));
+const prod = a => a.reduce((p, x) => p * x, 1);
+function step(x0, x1, m) {
+  const n = x0.length, V0 = prod(x0), V1 = prod(x1);
+  if (m === 'lmdi_add') { const w = L(V1, V0); return {eff: x0.map((_, i) => w * Math.log(x1[i] / x0[i])), res: 0}; }
+  if (m === 'lmdi_mul') return {D: x0.map((_, i) => x1[i] / x0[i])};
+  if (m === 'laspeyres') { const eff = x0.map((_, i) => V0 * (x1[i] / x0[i] - 1)); return {eff, res: V1 - V0 - eff.reduce((a, b) => a + b, 0)}; }
+  // Shapley / Sun: average marginal contribution over all orderings
+  const fact = k => k <= 1 ? 1 : k * fact(k - 1);
+  const eff = new Array(n).fill(0);
+  for (let mask = 0; mask < 1 << n; mask++) {
+    const k = [...Array(n).keys()].filter(j => mask >> j & 1).length;
+    const base = prod(x0.map((v, j) => mask >> j & 1 ? x1[j] : v));
+    for (let i = 0; i < n; i++) if (!(mask >> i & 1)) {
+      const w = fact(k) * fact(n - k - 1) / fact(n);
+      eff[i] += w * (base / x0[i] * x1[i] - base);
+    }
+  }
+  return {eff, res: 0};
+}
+
+function compute() {
+  const c = config(), {s, F} = c;
+  const ag = aggregate(c);
+  if (!ag.inc.length) return {c, ag, err: true};
+  const X = ag.Z.map(z => F.map(f => f.f(z)));
+  const V = ag.Z.map(z => z.I);
+  const add = s.method !== 'lmdi_mul', n = s.y1 - s.y0;
+  const run = pairs => {
+    const steps = pairs.map(([a, b]) => ({y: ag.Z[b].y, ...step(X[a], X[b], s.method), dV: V[b] - V[a], V0: V[a]}));
+    const tot = add ? {eff: F.map((_, i) => steps.reduce((t, st) => t + st.eff[i], 0)), res: steps.reduce((t, st) => t + st.res, 0)}
+                    : {D: F.map((_, i) => steps.reduce((t, st) => t * st.D[i], 1))};
+    return {steps, tot};
+  };
+  const P1 = [[0, n]], PC = Array.from({length: n}, (_, t) => [t, t + 1]);
+  const period = run(P1), chained = run(PC);
+  // other views: the same group decomposed part by part, effects added up
+  const viewTot = (units, pairs) => {
+    const Xu = units.map(Z => Z.map(z => F.map(f => f.f(z)))), Vu = units.map(Z => Z.map(z => z.I));
+    if (add) {
+      const eff = F.map(() => 0); let res = 0;
+      Xu.forEach(xu => pairs.forEach(([a, b]) => { const st = step(xu[a], xu[b], s.method); st.eff.forEach((e, k) => eff[k] += e); res += st.res; }));
+      return {eff, res};
+    }
+    const lnD = F.map(() => 0);   // multiplicative LMDI-I with weights L(V_u) / L(V) (Ang 2005)
+    pairs.forEach(([a, b]) => {
+      const Lt = L(Vu.reduce((t, v) => t + v[b], 0), Vu.reduce((t, v) => t + v[a], 0));
+      Xu.forEach((xu, u) => { const w = L(Vu[u][b], Vu[u][a]) / Lt; F.forEach((_, k) => lnD[k] += w * Math.log(xu[b][k] / xu[a][k])); });
+    });
+    return {D: lnD.map(Math.exp)};
+  };
+  const views = [{id: 'block', name: s.level === 'country' ? ag.label : 'One block', p: period.tot, q: chained.tot}];
+  if (s.level !== 'country') {
+    const parts = [];
+    if (s.level === 'world') {
+      const incSet = new Set(ag.inc), used = new Set();
+      const regs = AR6.map(([, , l]) => l.split(' ').filter(i => incSet.has(i) && (used.add(i), true))).filter(a => a.length);
+      const rest = ag.inc.filter(i => !used.has(i)); if (rest.length) regs.push(rest);
+      parts.push({id: 'reg', name: 'Sum of IPCC regions', units: regs.map(ag.makeZ)});
+    }
+    parts.push({id: 'cty', name: 'Sum of countries', units: ag.inc.map(i => ag.makeZ([i]))});
+    parts.forEach(v => views.push({id: v.id, name: v.name, p: viewTot(v.units, P1), q: s.chained ? viewTot(v.units, PC) : null}));
+  }
+  return {c, ag, X, V, period, chained, add, n, views};
+}
+
+/* ---------- rendering ---------- */
+const col = k => `var(--${k})`;
+function niceTicks(lo, hi, cnt = 5) {
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const span = hi - lo, st0 = Math.pow(10, Math.floor(Math.log10(span / cnt))), e = span / cnt / st0;
+  const stp = st0 * (e >= 7 ? 10 : e >= 3 ? 5 : e >= 1.5 ? 2 : 1);
+  const a = Math.floor(lo / stp) * stp, b = Math.ceil(hi / stp) * stp, t = [];
+  for (let v = a; v <= b + stp / 2; v += stp) t.push(+v.toPrecision(12));
+  return t;
+}
+const charts = {};
+function chart(id, draw) {
+  const el = $(id); charts[id] = draw;
+  if (!el._ro) { el._ro = new ResizeObserver(() => charts[id] && el.clientWidth > 50 && charts[id](el.clientWidth)); el._ro.observe(el); }
+  if (el.clientWidth > 50) draw(el.clientWidth);
+}
+function tipBind(el, getHtml) {
+  let tip = el.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; el.appendChild(tip); }
+  const svg = el.querySelector('svg');
+  svg.onpointermove = e => {
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const h = getHtml(x, y, e.target); if (!h) { tip.style.display = 'none'; return; }
+    tip.innerHTML = h; tip.style.display = 'block';
+    const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(0, x + 14), r.width - tw) + 'px'; tip.style.top = Math.max(0, y - tip.offsetHeight - 12) + 'px';
+  };
+  svg.onpointerleave = () => { tip.style.display = 'none'; el.querySelectorAll('.hl').forEach(h => h.setAttribute('opacity', 0)); };
+}
+function put(el, svg) { const tip = el.querySelector('.tip'); el.innerHTML = svg; if (tip) el.appendChild(tip); }
+
+// Horizontal bars per factor. Each bar has a view (0 one block: solid, 1 sum of regions: tint, 2 sum of countries: outline)
+// and a calculation (period change, or chained yearly: striped). Labels: total (average per year or CAGR).
+function drawGroup(el, rows, unit, isPct) {
+  return w => {
+    const nb = Math.max(...rows.map(r => r.bars.length)), bh = nb > 2 ? 13 : 16, gap = 3;
+    const nar = w < 600, nh = nar ? 20 : 0, rh = 14 + nb * (bh + gap) + nh, m = {l: nar ? 4 : Math.min(230, Math.max(110, w * 0.34)), r: nar ? 4 : 16, t: 26, b: 8}, H = m.t + rows.length * rh + m.b, pw = w - m.l - m.r;
+    const vals = rows.flatMap(r => r.bars.map(b => b.v)), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo || 1) * (w < 600 ? 0.75 : 0.45);
+    const tk = niceTicks(lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0), 4), x0 = tk[0], x1 = tk[tk.length - 1], X = v => m.l + (v - x0) / (x1 - x0) * pw;
+    const cols = [...new Set(rows.map(r => r.net ? 'ink' : r.col))];
+    let g = '<defs>' + cols.map(c => `<pattern id="st-${el.id}-${c}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bg)"/><rect width="3.2" height="6" fill="${c === 'ink' ? 'var(--ink)' : col(c)}"/></pattern>`).join('') + '</defs>';
+    g += tk.map(t => `<line class="gr" x1="${X(t)}" x2="${X(t)}" y1="${m.t - 6}" y2="${H - m.b}"/><text x="${X(t)}" y="${m.t - 10}" text-anchor="middle">${fmtN(t)}${isPct ? '%' : ''}</text>`).join('');
+    const fv = v => isPct ? pct(v) : sgn(v), lab = (v, a) => isPct ? `${fv(v)} (CAGR ${fv(a)})` : `${fv(v)} (${fv(a)}/yr)`;
+    rows.forEach((r, i) => {
+      const y = m.t + i * rh, c = r.net ? 'ink' : r.col, ink = c === 'ink' ? 'var(--ink)' : col(c);
+      g += nar ? `<text x="0" y="${y + 16}" ${r.net ? 'class="v"' : ''}>${esc(r.name)}</text>` : `<text x="${m.l - 10}" y="${y + rh / 2 + 4}" text-anchor="end" ${r.net ? 'class="v"' : ''}>${esc(r.name)}</text>`;
+      const top = y + nh + (rh - nh - r.bars.length * (bh + gap) + gap) / 2;
+      r.bars.forEach((b, k) => {
+        const by = top + k * (bh + gap), bx = X(Math.min(0, b.v)), bwd = Math.max(1, Math.abs(X(b.v) - X(0)));
+        const fill = b.chained ? `url(#st-${el.id}-${c})` : b.view === 2 ? 'var(--bg)' : ink;
+        const op = b.view === 1 ? ' fill-opacity="0.45"' : '';
+        g += `<rect x="${bx}" y="${by}" width="${bwd}" height="${bh}" fill="${fill}"${op} stroke="${ink}" stroke-width="${b.view === 2 ? 1.5 : 1}" rx="2"/>`;
+        const lx = b.v >= 0 ? X(b.v) + 6 : X(b.v) - 6;
+        g += `<text class="v" x="${lx}" y="${by + bh - 3}" text-anchor="${b.v >= 0 ? 'start' : 'end'}">${lab(b.v, b.a)}</text>`;
+      });
+      g += `<rect x="0" y="${y}" width="${w}" height="${rh}" fill="transparent" data-i="${i}"/>`;
+      if (i < rows.length - 1 && rows[i + 1].net) g += `<line class="gr" x1="0" x2="${w}" y1="${y + rh}" y2="${y + rh}"/>`;
+    });
+    g += `<line class="ax" x1="${X(0)}" x2="${X(0)}" y1="${m.t - 6}" y2="${H - m.b}"/>`;
+    put(el, `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Bar chart of factor contributions">${g}</svg>`);
+    const u = isPct ? '' : ' ' + esc(unit);
+    tipBind(el, (x, y, t) => { const i = t.dataset?.i; if (i == null) return ''; const r = rows[+i];
+      const pa = v => isPct ? `CAGR ${fv(v)}` : `${fv(v)}${u} per year`;
+      return `<b>${esc(r.name)}</b>` + r.bars.map(b => `${esc(b.label)}: ${fv(b.v)}${u} (${pa(b.a)})`).join('<br>'); });
+  };
+}
+
+function drawStacked(el, years, series, net, unit) {
+  return w => {
+    const H = 320, m = {l: 64, r: 8, t: 22, b: 30}, pw = w - m.l - m.r, ph = H - m.t - m.b, n = years.length;
+    const pos = years.map((_, t) => series.reduce((a, s) => a + Math.max(0, s.v[t]), 0)), neg = years.map((_, t) => series.reduce((a, s) => a + Math.min(0, s.v[t]), 0));
+    const tk = niceTicks(Math.min(0, ...neg, ...net), Math.max(0, ...pos, ...net)), y0 = tk[0], y1 = tk[tk.length - 1], Y = v => m.t + ph - (v - y0) / (y1 - y0) * ph;
+    const bw = pw / n, bwid = Math.max(2, bw * 0.72), X = t => m.l + bw * t + bw / 2;
+    let g = tk.map(t => `<line class="gr" x1="${m.l}" x2="${w - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmtN(t)}</text>`).join('');
+    g += `<text x="${m.l - 8}" y="10" text-anchor="end">${esc(unit)}</text>`;
+    years.forEach((yr, t) => {
+      g += `<rect class="hl" x="${m.l + bw * t}" y="${m.t}" width="${bw}" height="${ph}" fill="var(--soft)" opacity="0" data-t="${t}"/>`;
+      let up = 0, dn = 0;
+      series.forEach(s => { const v = s.v[t]; if (!v) return; const a = v > 0 ? up : dn, b = a + v; v > 0 ? up = b : dn = b;
+        g += `<rect x="${X(t) - bwid / 2}" y="${Y(Math.max(a, b))}" width="${bwid}" height="${Math.max(0.5, Math.abs(Y(a) - Y(b)))}" fill="${col(s.col)}" stroke="var(--bg)" stroke-width="${bw > 8 ? 1 : 0.5}"/>`; });
+    });
+    g += `<polyline points="${net.map((v, t) => X(t) + ',' + Y(v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+    g += net.map((v, t) => `<circle cx="${X(t)}" cy="${Y(v)}" r="${bw > 10 ? 3.5 : 2.5}" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
+    g += `<line class="ax" x1="${m.l}" x2="${w - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+    const every = [1, 2, 5, 10, 20, 50].find(k => n / k <= Math.max(2, Math.floor(pw / 46))) || 50;
+    years.forEach((yr, t) => { if (yr % every === 0) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${yr}</text>`; });
+    g += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent" class="ov"/>`;
+    put(el, `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Stacked bar chart of yearly contributions">${g}</svg>`);
+    tipBind(el, x => { const t = Math.floor((x - m.l) / bw); if (t < 0 || t >= n) return '';
+      el.querySelectorAll('.hl').forEach((h, j) => h.setAttribute('opacity', j === t ? 1 : 0));
+      return `<b>${years[t] - 1}→${years[t]}</b>` + series.map(s => `<i style="background:${col(s.col)}"></i>${esc(s.short)}: ${sgn(s.v[t])}<br>`).join('') + `<i style="background:var(--ink)"></i>Net: ${sgn(net[t])} ${esc(unit)}`; });
+  };
+}
+
+// Indexed factors on a log scale: equal % changes have equal heights, and the impact's distance from 100 is the sum of the factors' distances
+function logTicks(lo, hi) {
+  for (const steps of [[1, 1.5, 2, 3, 5, 7], [1, 2, 3, 5], [1, 2, 5], [1]]) {
+    const t = [];
+    for (let k = Math.floor(Math.log10(lo)) - 1; k <= Math.ceil(Math.log10(hi)); k++) for (const s of steps) { const v = +(s * 10 ** k).toPrecision(6); if (v >= lo / 1.0001 && v <= hi * 1.0001) t.push(v); }
+    if (t.length <= 8) return t.length >= 2 ? t : [lo, hi];
+  }
+}
+function drawIndex(el, years, lines) {
+  return w => {
+    const narrow = w < 520, H = 330, m = {l: 48, r: narrow ? 12 : 120, t: 28, b: 30}, pw = w - m.l - m.r, ph = H - m.t - m.b, n = years.length;
+    const all = lines.flatMap(l => l.v);
+    let lo = Math.min(100, ...all) / 1.06, hi = Math.max(100, ...all) * 1.06;
+    if (hi / lo < 1.5) { const c = Math.sqrt(hi * lo); lo = c / 1.25; hi = c * 1.25; }
+    const tk = logTicks(lo, hi); if (!tk.includes(100)) tk.push(100);
+    const ly0 = Math.log(lo), ly1 = Math.log(hi);
+    const Y = v => m.t + ph - (Math.log(v) - ly0) / (ly1 - ly0) * ph, X = t => m.l + (n === 1 ? 0 : t / (n - 1) * pw);
+    let g = tk.map(t => `<line class="${t === 100 ? 'ax' : 'gr'}" x1="${m.l}" x2="${m.l + pw}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmtN(t)}</text>`).join('');
+    g += `<text x="${m.l - 8}" y="12" text-anchor="end">log scale</text>`;
+    const every = [1, 2, 5, 10, 20, 50].find(k => n / k <= Math.max(2, Math.floor(pw / 46))) || 50;
+    years.forEach((yr, t) => { if (yr % every === 0) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${yr}</text>`; });
+    g += `<line class="hl" x1="0" x2="0" y1="${m.t}" y2="${m.t + ph}" stroke="var(--mute)" opacity="0"/>`;
+    lines.forEach(l => { g += `<polyline points="${l.v.map((v, t) => X(t) + ',' + Y(v)).join(' ')}" fill="none" stroke="${l.col === 'ink' ? 'var(--ink)' : col(l.col)}" stroke-width="${l.col === 'ink' ? 3 : 2}" stroke-linejoin="round"/>`; });
+    if (!narrow) {
+      const ends = lines.map((l, i) => ({i, y: Y(l.v[n - 1])})).sort((a, b) => a.y - b.y);
+      for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+      ends.forEach(e => { const l = lines[e.i]; g += `<text class="v" x="${m.l + pw + 8}" y="${e.y + 4}">${esc(l.short)} ${fmtN(l.v[n - 1])}</text>`; });
+    }
+    g += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent"/>`;
+    put(el, `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Line chart of indexed factors, log scale">${g}</svg>`);
+    tipBind(el, x => { const t = Math.round((x - m.l) / (pw || 1) * (n - 1)); if (t < 0 || t >= n) return '';
+      const hl = el.querySelector('.hl'); hl.setAttribute('x1', X(t)); hl.setAttribute('x2', X(t)); hl.setAttribute('opacity', 1);
+      return `<b>${years[t]}</b>` + lines.map(l => `<i style="background:${l.col === 'ink' ? 'var(--ink)' : col(l.col)}"></i>${esc(l.short)}: ${fmtN(l.v[t])}<br>`).join(''); });
+  };
+}
+
+function legend(id, items) { $(id).innerHTML = items.map(it => `<span><i class="${it.line ? 'ln' : ''}" style="background:${it.c}"></i>${esc(it.t)}</span>`).join(''); }
+
+let csvText = '';
+function render() {
+  const r = compute(); R = r; const {c, ag} = r, {s, F, im} = c;
+  const disp = im.scale, unit = im.unit;
+  writeUrl(s);
+  const covTxt = s.level === 'country' ? '' :
+    `Includes ${ag.cov.n} of ${ag.cov.m} countries with complete data, covering ${(ag.cov.pop * 100).toFixed(1)}% of the group's population and ${(ag.cov.imp * 100).toFixed(1)}% of its ${im.short} in ${s.y1}. ` +
+    (ag.exc.length ? `<details><summary>Excluded countries and missing data</summary> ${ag.exc.map(e => esc(D.countries.find(x => x.iso === e.iso)?.name || e.iso) + ' (' + e.miss.map(([k]) => SHORT[k] || k).join(', ') + ')').join('; ')}.</details>` : '');
+  $('cov').innerHTML = covTxt;
+  const figs = ['figTotal', 'figAnnual', 'figIndex', 'figTable'];
+  if (r.err) {
+    const e = ag.exc[0]; const nm = k => D.series_info[k].name;
+    $('headline').textContent = `No complete data for ${ag.label}`;
+    $('sub').textContent = '';
+    $('msg').innerHTML = `<div class="err">${e ? e.miss.map(([k, ys]) => `<b>${esc(nm(k))}</b> is missing for ${ys.length > 8 ? ys[0] + '–' + ys[ys.length - 1] + ' (' + ys.length + ' years)' : ys.join(', ')}.`).join('<br>') : 'No country has complete data for this period.'}<br>Choose a shorter period, market-rate GDP, or another country.</div>`;
+    $('kpis').innerHTML = ''; figs.forEach(id => $(id).hidden = true); return;
+  }
+  $('msg').innerHTML = ''; figs.forEach(id => $(id).hidden = false); $('figAnnual').hidden = !s.chained;
+  const V0 = r.V[0], V1 = r.V[r.V.length - 1], n = r.n, chg = V1 / V0 - 1, cagr = Math.pow(V1 / V0, 1 / n) - 1;
+
+  // effects: [period total, chained total, period avg/yr, chained avg/yr] in display units (additive) or % (multiplicative)
+  const conv = (tot, i, isRes) => {
+    if (r.add) { const raw = isRes ? tot.res : tot.eff[i]; return {raw, t: raw * disp, a: raw * disp / n}; }
+    const Dv = tot.D[i]; return {raw: Dv, t: (Dv - 1) * 100, a: (Math.pow(Dv, 1 / n) - 1) * 100};
+  };
+  const VW = r.views, conv2 = (tot, i, isRes) => tot ? conv(tot, i, isRes) : null;
+  const rows = F.map((f, i) => ({...f, p: conv(r.period.tot, i), q: conv(r.chained.tot, i), vv: VW.map(v => ({p: conv2(v.p, i), q: conv2(v.q, i)}))}));
+  if (s.method === 'laspeyres') rows.push({id: 'R', name: 'Residual (interaction)', short: 'Resid.', col: 'cr', p: conv(r.period.tot, 0, true), q: conv(r.chained.tot, 0, true), vv: VW.map(v => ({p: conv2(v.p, 0, true), q: conv2(v.q, 0, true)}))});
+  const net = r.add ? {t: (V1 - V0) * disp, a: (V1 - V0) * disp / n} : {t: chg * 100, a: cagr * 100};
+  const fe = v => r.add ? `${sgn(v)} ${unit}` : pct(v);
+
+  // headline (period change totals)
+  const facs = rows.filter(x => x.id !== 'R'); const up = [...facs].sort((a, b) => b.p.t - a.p.t)[0], dn = [...facs].sort((a, b) => a.p.t - b.p.t)[0];
+  $('headline').textContent = `${ag.label}: ${im.key === 'energy_pc' ? 'primary energy use' : im.name} ${chg >= 0 ? 'rose' : 'fell'} ${Math.abs(chg * 100).toFixed(chg > -0.1 && chg < 0.1 ? 1 : 0)}% from ${s.y0} to ${s.y1}`;
+  const lc = t => /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  $('sub').textContent = `In the decomposition, the largest positive term is ${lc(up.name)}, at ${fe(up.p.t)}` + (dn.p.t < 0 ? `, and the largest negative term is ${lc(dn.name)}, at ${fe(dn.p.t)}.` : '; all terms are positive.') + ' These are accounting contributions, not causal effects.'
+    + (VW.length > 1 ? ` Summed country by country, the population term is ${fe(rows[0].vv[VW.length - 1].p.t)} instead of ${fe(rows[0].p.t)}.` : '');
+
+  $('kpis').innerHTML = [
+    [`${im.short} in ${s.y0}`, fmtN(V0 * disp), unit],
+    [`${im.short} in ${s.y1}`, fmtN(V1 * disp), unit],
+    ['Change', pct(chg * 100), sgn((V1 - V0) * disp) + ' ' + unit],
+    ['CAGR', pct(cagr * 100, 2), 'per year'],
+    [s.level === 'country' ? 'Factors' : 'Countries included', s.level === 'country' ? F.length : ag.cov.n, s.level === 'country' ? s.identity.toUpperCase() : `of ${ag.cov.m}`]
+  ].map(([a, b, c2]) => `<div class="kpi"><div>${esc(a)}</div><strong>${esc(String(b))}</strong><small>${esc(c2)}</small></div>`).join('');
+
+  const mname = $('method').selectedOptions[0].text;
+  const multi = VW.length > 1, sty = ['var(--ink)', 'color-mix(in srgb, var(--ink) 45%, transparent)', 'transparent'];
+  const lg = [];
+  if (multi) VW.forEach((v, k) => lg.push({t: v.name, c: sty[k]}));
+  else if (s.chained) lg.push({t: 'Period change (start → end in one step)', c: sty[0]});
+  if (s.chained) lg.push({t: 'Chained yearly (sum of year-to-year effects)', c: 'repeating-linear-gradient(45deg,var(--ink) 0 2px,transparent 2px 4px)'});
+  if (lg.length) legend('lgTotal', lg); else $('lgTotal').innerHTML = '';
+  const perYr = r.add ? `average per year (total ÷ ${n} years)` : 'compound annual growth rate (CAGR) attributable to each factor';
+  $('totCap').textContent = (r.add ? `${mname}. Contribution of each factor to the change from ${s.y0} to ${s.y1}, in ${unit}; ${perYr} in brackets.` :
+    `${mname}. Change associated with each factor from ${s.y0} to ${s.y1}, in %; ${perYr} in brackets. Effects multiply: (1 + total) = ∏ (1 + factor effect).`) +
+    (multi ? ` One block treats ${s.level === 'world' ? 'the world' : 'the group'} as a single unit; the sums decompose each ${s.level === 'world' ? 'IPCC region or country' : 'country'} separately and add up the effects. All add up to the same net change.` : '') +
+    (s.chained ? (r.add ? ' Striped bars: chained yearly.' : ' With this method, period and chained results are identical.') : '');
+  const bars = o => o.vv.flatMap((v, k) => [{view: k, v: v.p.t, a: v.p.a, label: VW[k].name + (s.chained ? ', period change' : '')}].concat(s.chained ? [{view: k, chained: true, v: v.q.t, a: v.q.a, label: VW[k].name + ', chained yearly'}] : []));
+  const netRow = {name: 'Net change', net: true, vv: VW.map(() => ({p: net, q: net}))};
+  chart('chTotal', drawGroup($('chTotal'), [...rows, netRow].map(x => ({name: x.name, col: x.col, net: x.net, bars: bars(x)})), unit, !r.add));
+
+  // yearly (chained) chart
+  const st = r.chained.steps, yrs = st.map(x => x.y);
+  const ser = rows.map((x, i) => ({short: x.short, col: x.col, v: st.map(z => r.add ? (x.id === 'R' ? z.res : z.eff[i]) * disp : 100 * Math.log(z.D[i]))}));
+  const netv = st.map(z => r.add ? z.dV * disp : 100 * Math.log((z.V0 + z.dV) / z.V0));
+  $('annCap').textContent = (multi ? 'One block. ' : '') + (r.add ? `Contribution of each factor to the change from one year to the next, in ${unit}. The dots show the net change. These yearly effects add up to the chained totals.` : 'Contribution of each factor to the yearly change, in log points (100 × ln of the factor ratio, close to % for small changes). They add up to the net change shown by the dots.');
+  legend('lgAnnual', [...rows.map(x => ({t: x.name, c: col(x.col)})), {t: 'Net change', c: 'var(--ink)', line: true}]);
+  if (s.chained) chart('chAnnual', drawStacked($('chAnnual'), yrs, ser, netv, r.add ? unit : 'log pts'));
+
+  // index chart
+  const yrsAll = ag.Z.map(z => z.y);
+  const lines = [{short: im.short, col: 'ink', v: r.V.map(v => v / V0 * 100)}, ...F.map((f, i) => ({short: f.short, col: f.col, v: r.X.map(x => x[i] / r.X[0][i] * 100)}))];
+  $('idxSuffix').textContent = s.level === 'country' ? '' : ' (one block)';
+  $('idxCap').textContent = `Each factor and the impact, ${s.y0} = 100, on a log scale: equal percentage changes have equal heights. Because the identity is a product, the impact's distance from 100 is the sum of the factors' distances, with rises and falls cancelling out.`;
+  legend('lgIndex', [{t: im.name, c: 'var(--ink)', line: true}, ...F.map(f => ({t: f.name, c: col(f.col), line: true}))]);
+  chart('chIndex', drawIndex($('chIndex'), yrsAll, lines));
+
+  // results table: factor levels for the group as one block, then effects for each view (and calculation)
+  const u = r.add ? unit : '%';
+  const fv = v => r.add ? sgn(v) : pct(v), ch = s.chained;
+  const py = r.add ? 'per year' : 'CAGR';
+  const cols = VW.flatMap((v, k) => {
+    const grp = c2 => multi ? v.name + (ch ? ', ' + c2 : '') : (ch ? c2.charAt(0).toUpperCase() + c2.slice(1) : 'Effect');
+    const out = [[grp('period change'), 'Total', o => o.vv[k].p.t], [grp('period change'), r.add ? 'Per year' : 'CAGR', o => o.vv[k].p.a]];
+    if (ch) out.push([grp('chained yearly'), 'Total', o => o.vv[k].q.t], [grp('chained yearly'), r.add ? 'Per year' : 'CAGR', o => o.vv[k].q.a]);
+    return out;
+  });
+  const groupsH = []; cols.forEach(([gname]) => { const last = groupsH[groupsH.length - 1]; if (last && last[0] === gname) last[1]++; else groupsH.push([gname, 1]); });
+  let tb = `<thead><tr><th rowspan="2">Factor</th><th rowspan="2">Unit</th><th rowspan="2">${s.y0}</th><th rowspan="2">${s.y1}</th><th rowspan="2">Change</th>${groupsH.map(([gname, k]) => `<th colspan="${k}">${esc(gname)}</th>`).join('')}</tr>`
+    + `<tr>${cols.map(([, sub]) => `<th>${esc(sub)}</th>`).join('')}</tr></thead><tbody>`;
+  const lab5 = ['Factor', 'Unit', String(s.y0), String(s.y1), 'Change'], td = (l, v) => `<td data-l="${esc(l)}">${v}</td>`;
+  rows.forEach(x => {
+    const i = F.findIndex(f => f.id === x.id);
+    const a = i >= 0 ? F[i].d(r.X[0][i]) : null, b = i >= 0 ? F[i].d(r.X[r.X.length - 1][i]) : null;
+    tb += `<tr>${td(lab5[0], `<span class="sw" style="background:${col(x.col)}"></span>${esc(x.name)}`)}${td(lab5[1], esc(x.unit || ''))}${td(lab5[2], fmtN(a, 4))}${td(lab5[3], fmtN(b, 4))}${td(lab5[4], a ? pct((b / a - 1) * 100) : '')}${cols.map(([gname, sub, g]) => td(gname + ', ' + sub, fv(g(x)))).join('')}</tr>`;
+  });
+  const netO = {vv: VW.map(() => ({p: net, q: net}))};
+  tb += `<tr class="net">${td(lab5[0], esc(im.name))}${td(lab5[1], esc(unit))}${td(lab5[2], fmtN(V0 * disp, 4))}${td(lab5[3], fmtN(V1 * disp, 4))}${td(lab5[4], pct(chg * 100))}${cols.map(([gname, sub, g]) => td(gname + ', ' + sub, fv(g(netO)))).join('')}</tr></tbody>`;
+  $('resTable').innerHTML = tb;
+  $('tabCap').textContent = `${s.identity === 'kaya' ? 'Kaya' : 'IPAT'} identity, ${mname}, ${s.y0}–${s.y1}, GDP in ${GDP_LAB[s.gdp]}. Effects in ${r.add ? unit + ' (per year: ' + unit + ' per year)' : '% (CAGR: % per year)'}.` + (r.add ? ' Per-year values are totals divided by the number of years.' : ' Per-year values are geometric mean annual rates.') + (multi ? ' Factor levels (start, end, change) are for the group as one block.' : '') + (s.method === 'laspeyres' ? ' The residual is the part of the change that the Laspeyres method leaves unexplained' + (s.chained ? '; it is smaller when chained.' : '.') : '');
+
+  // yearly data table
+  const head = ['Year', `${im.short} (${unit})`, ...F.map(f => `${f.name} (${f.unit})`)];
+  const body = ag.Z.map((z, t) => [z.y, fmtN(r.V[t] * disp, 5), ...F.map((f, i) => fmtN(f.d(r.X[t][i]), 5))]);
+  $('yrTable').innerHTML = `<thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map(rw => `<tr>${rw.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  // CSV
+  const q = v => { const t = String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const L2 = [];
+  L2.push(['setting', 'value'].join(','));
+  [['entity', ag.label], ['level', s.level], ['identity', s.identity], ['impact', im.name + ' (' + unit + ')'], ['gdp', GDP_LAB[s.gdp]], ['age_structure', s.age], ['start', s.y0], ['end', s.y1], ['method', mname], ['effect_unit', r.add ? unit : '%'], ['countries_included', ag.inc.length], ['source', D.source], ['data_retrieved', D.retrieved]].forEach(x => L2.push(x.map(q).join(',')));
+  L2.push('');
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  L2.push(['factor', 'unit', 'value_start', 'value_end', ...cols.map(([h, sub]) => slug(h + ' ' + sub))].map(q).join(','));
+  rows.forEach(x => { const i = F.findIndex(f => f.id === x.id); L2.push([x.name, x.unit || '', i >= 0 ? F[i].d(r.X[0][i]) : '', i >= 0 ? F[i].d(r.X[r.X.length - 1][i]) : '', ...cols.map(([, , g]) => g(x))].map(q).join(',')); });
+  L2.push([im.name, unit, V0 * disp, V1 * disp, ...cols.map(([, , g]) => g(netO))].map(q).join(','));
+  L2.push('');
+  const yh = ['year', 'impact_' + unit, ...F.map(f => f.short + ' (' + f.unit + ')'), ...rows.map(x => 'yearly_effect_' + x.short), 'yearly_net'];
+  L2.push(yh.map(q).join(','));
+  ag.Z.forEach((z, t) => {
+    const rw = [z.y, r.V[t] * disp, ...F.map((f, i) => f.d(r.X[t][i]))];
+    if (t === 0) rw.push(...rows.map(() => ''), ''); else { const z2 = st[t - 1]; rw.push(...rows.map((x, i) => r.add ? (x.id === 'R' ? z2.res : z2.eff[i]) * disp : 100 * Math.log(z2.D[i])), r.add ? z2.dV * disp : 100 * Math.log((z2.V0 + z2.dV) / z2.V0)); }
+    L2.push(rw.map(q).join(','));
+  });
+  csvText = L2.join('\n');
+}
+
+/* ---------- URL state (query string) ---------- */
+const KEYS = ['identity', 'impact', 'gdp', 'age', 'fossil', 'level', 'entity', 'y0', 'y1', 'method', 'chained'];
+function writeUrl(s) { try { const p = new URLSearchParams(); KEYS.forEach(k => p.set(k, s[k])); history.replaceState(null, '', location.pathname + '?' + p.toString()); } catch (e) {} }
+function readUrl() {
+  let p; try { p = new URLSearchParams(location.search); } catch (e) { return; }
+  if (!p.has('identity')) return;
+  ['identity', 'gdp', 'level'].forEach(k => p.has(k) && setRadio(k, p.get(k)));
+  if (p.has('impact')) $('impact').value = p.get('impact');
+  if (p.has('method')) $('method').value = p.get('method');
+  $('age').checked = p.get('age') === 'true';
+  $('chained').checked = p.get('chained') === 'true';
+  $('fossil').checked = p.get('fossil') === 'true';
+  return p;
+}
+function shareUrl() { const p = new URLSearchParams(); const s = R.c.s; KEYS.forEach(k => p.set(k, s[k])); return location.origin + location.pathname + '?' + p.toString(); }
+
+function toast(t) { $('toast').textContent = t; setTimeout(() => { if ($('toast').textContent === t) $('toast').textContent = ''; }, 3000); }
+$('dlCsv').addEventListener('click', () => {
+  if (self.claude) { toast('Downloads are off in this preview: use Copy CSV.'); return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText], {type: 'text/csv'}));
+    a.download = `kaya_${R.c.s.entity}_${R.c.s.y0}-${R.c.s.y1}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast('CSV downloaded.'); }
+  catch (e) { toast('Download blocked here: use Copy CSV.'); }
+});
+$('cpCsv').addEventListener('click', async () => { try { await navigator.clipboard.writeText(csvText); toast('CSV copied.'); } catch (e) { toast('Copy failed.'); } });
+$('cpLink').addEventListener('click', async () => { try { await navigator.clipboard.writeText(shareUrl()); toast('Link copied.'); } catch (e) { toast('Copy failed.'); } });
+
+function onChange(e) {
+  const id = e.target.id, nm = e.target.name;
+  if (nm === 'identity' || id === 'impact') syncControls();
+  if (nm === 'level') fillEntity();
+  if (['identity', 'gdp'].includes(nm) || ['age', 'impact', 'fossil'].includes(id)) fillYears();
+  if (id === 'y0' && +$('y1').value <= +$('y0').value) $('y1').value = Math.min(+$('y0').value + 1, +$('y1').options[$('y1').options.length - 1].value);
+  if (id === 'y1' && +$('y0').value >= +$('y1').value) $('y0').value = Math.max(+$('y1').value - 1, +$('y0').options[0].value);
+  render();
+}
+
+const hot = self.claude?.hot;
+hot?.snapshot(() => R ? Object.fromEntries(KEYS.map(k => [k, String(R.c.s[k])])) : {});
+const hotData = new Promise(res => { if (hot?.ready) { hot.ready(d => res(d)); setTimeout(() => res(null), 2000); } else res(null); });
+Promise.all([load(), hotData]).then(([, hd]) => {
+  let p = readUrl();
+  if (!p && hd && hd.identity) { p = new URLSearchParams(hd); ['identity', 'gdp', 'level'].forEach(k => p.has(k) && setRadio(k, p.get(k)));
+    if (p.has('impact')) $('impact').value = p.get('impact'); if (p.has('method')) $('method').value = p.get('method'); $('age').checked = p.get('age') === 'true'; $('chained').checked = p.get('chained') === 'true'; $('fossil').checked = p.get('fossil') === 'true'; }
+  syncControls(); fillEntity();
+  if (p && p.has('entity')) $('entity').value = p.get('entity');
+  fillYears();
+  if (p) { if (p.has('y0')) $('y0').value = p.get('y0'); if (p.has('y1')) $('y1').value = p.get('y1'); }
+  document.querySelector('aside').addEventListener('change', onChange);
+  render();
+}).catch(err => { $('headline').textContent = 'Could not load the data'; $('msg').innerHTML = `<div class="err">${esc(err.message)}. If you opened the file directly from disk, serve the folder over HTTP (e.g. <code>python -m http.server</code>) or use GitHub Pages.</div>`; $('vintage').textContent = ''; });
+}
+</script>
+</body>
+</html>
