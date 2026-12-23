@@ -103,8 +103,8 @@ select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:2px sol
   </fieldset>
   <fieldset><legend>GDP</legend>
     <div class="seg">
-      <label><input type="radio" name="gdp" id="gdp-mer" value="mer"><span>Market rates</span></label>
-      <label><input type="radio" name="gdp" id="gdp-ppp" value="ppp" checked><span>PPP</span></label>
+      <label><input type="radio" name="gdp" id="gdp-mer" value="mer" checked><span>Market rates</span></label>
+      <label><input type="radio" name="gdp" id="gdp-ppp" value="ppp"><span>PPP</span></label>
     </div>
     <p class="hint" id="gdpHint"></p>
   </fieldset>
@@ -127,8 +127,8 @@ select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:2px sol
 
 <style>
 section.res{border-top:3px solid var(--ink);padding-top:14px}
-#headline{font-size:clamp(24px,3.4vw,36px);max-width:26ch}
-#sub{margin:10px 0 0;max-width:72ch}
+#headline{font-size:clamp(24px,3.4vw,36px)}
+#sub{margin:10px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:22px 0 8px;border-top:1px solid var(--line)}
 .kpi{padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
 .kpi div{font-size:13px;color:var(--mute)}
@@ -151,7 +151,7 @@ section.res{border-top:3px solid var(--ink);padding-top:14px}
 <style>
 .fig{margin-top:34px}
 .fig h3{font-size:22px}
-.fig p.cap{margin:6px 0 12px;color:var(--mute);font-size:14px;max-width:75ch}
+.fig p.cap{margin:6px 0 12px;color:var(--mute);font-size:14px}
 .chart{position:relative;width:100%}
 .chart svg{display:block;width:100%;overflow:visible}
 .chart text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}
@@ -242,7 +242,7 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
 <style>
 .mwrap{max-width:1280px;margin:0 auto;padding:0 20px 48px}
 .methods{margin-top:8px;border-top:3px solid var(--ink);padding-top:14px}
-.methods p,.methods ul{max-width:120ch}
+
 .methods h2{margin-bottom:6px}
 .methods h3{font-size:22px;margin:28px 0 8px}
 .methods h3:first-of-type{margin-top:24px}
@@ -294,7 +294,7 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
   <p>PPP GDP and energy start in 1990, emissions in 1970, which sets the earliest start year for each configuration.</p>
 
   <h3>GDP at PPP or market exchange rates</h3>
-  <p>Within one country, the two World Bank series grow at exactly the same rate: both are the country's constant-price GDP converted to dollars with one fixed base-year rate. A country's decomposition is therefore the same with either. The choice matters only for regions and the world, where it sets each country's weight in the sums. PPP gives more weight to lower-income, faster-growing economies, so it raises the growth of world GDP per capita and makes the fall in energy intensity steeper; emissions, population and energy are unchanged. PPP is the convention for comparing energy and emission intensities across countries (SDG indicator 7.3.1; the per-GDP indicators of IPCC AR6), and Nordhaus (2007) recommends PPP weights for aggregating output across regions. Raupach et al. (2007) show both and find similar regional patterns. PPP is the default here, but several published decompositions use market rates, so check which one a comparison uses.</p>
+  <p>Within one country, the two World Bank series grow at exactly the same rate: both are the country's constant-price GDP converted to dollars with one fixed base-year rate. A country's decomposition is therefore the same with either. The choice matters only for regions and the world, where it sets each country's weight in the sums. PPP gives more weight to lower-income, faster-growing economies, so it raises the growth of world GDP per capita and makes the fall in energy intensity steeper; emissions, population and energy are unchanged. PPP is the convention for comparing energy and emission intensities across countries (SDG indicator 7.3.1; the per-GDP indicators of IPCC AR6), and Nordhaus (2007) recommends PPP weights for aggregating output across regions. Raupach et al. (2007) show both and find similar regional patterns. Market rates are the default here, as in several recent decompositions; switch to PPP to compare with work that uses it (IPCC AR6 per-GDP indicators, SDG 7.3.1), and check which one a comparison uses.</p>
 
   <h3>Average per year (CAGR)</h3>
   <p>In multiplicative mode, the value in brackets is the compound annual growth rate (CAGR) attributable to each factor, (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>)<sup>1/n</sup> − 1, the form used in IPCC AR6 WGIII figures. Factor CAGRs add up only approximately to the impact's CAGR; their logarithms add up exactly.</p>
