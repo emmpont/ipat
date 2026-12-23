@@ -2,7 +2,7 @@
 
 A static web page that decomposes the change in CO₂ emissions, total GHG emissions
 or primary energy use into IPAT or Kaya factors, for a country, a region or the
-world, using World Bank (World Development Indicators) data only.
+world, using World Bank (World Development Indicators) data only. Made by Emmanuel Pont with Claude assistance.
 
 ## Options
 
@@ -15,9 +15,9 @@ world, using World Bank (World Development Indicators) data only.
 | Age structure | optional split of GDP/P into (P20–64/P) × (GDP/P20–64) |
 | Level | country · region (World Bank regions, income groups, IPCC AR6 10 regions, EU-27, OECD) · world |
 | Period | any start and end year where every series needed is available |
-| Decomposition | LMDI-I additive · LMDI-I multiplicative · Shapley/Sun · Laspeyres with residual |
+| Decomposition | LMDI-I additive · multiplicative (factor ratios; LMDI-I weights for sums of countries or regions) · Shapley/Sun · Laspeyres with residual |
 
-Effects are shown as a total over the period, with the average per year in brackets.
+Effects are shown as totals over the period, with averages per year in the results table.
 By default they are computed in one step from the start to the end year; an option
 adds chained yearly results (year-to-year effects added up) and a year-by-year chart.
 

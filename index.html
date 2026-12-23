@@ -114,7 +114,7 @@ select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:2px sol
   <fieldset><legend>Decomposition</legend>
     <select id="method">
       <option value="lmdi_add">LMDI-I, additive</option>
-      <option value="lmdi_mul">LMDI-I, multiplicative</option>
+      <option value="lmdi_mul">Multiplicative (factor ratios)</option>
       <option value="shapley">Shapley / Sun, additive</option>
       <option value="laspeyres">Laspeyres, additive (with residual)</option>
     </select>
@@ -132,7 +132,7 @@ section.res{border-top:3px solid var(--ink);padding-top:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:22px 0 8px;border-top:1px solid var(--line)}
 .kpi{padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
 .kpi div{font-size:13px;color:var(--mute)}
-.kpi strong{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi strong{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:400;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpi small{font-size:13px;color:var(--mute)}
 .err{border-left:6px solid var(--red);padding:12px 16px;background:var(--soft);margin:16px 0}
 .cov{font-size:14px;color:var(--mute);margin:8px 0 0}
@@ -155,11 +155,11 @@ section.res{border-top:3px solid var(--ink);padding-top:14px}
 .chart{position:relative;width:100%}
 .chart svg{display:block;width:100%;overflow:visible}
 .chart text{font:12px Archivo,system-ui,sans-serif;fill:var(--mute)}
-.chart text.v{fill:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.chart text.v{fill:var(--ink);font-weight:400;font-variant-numeric:tabular-nums}
 .chart .ax{stroke:var(--ink);stroke-width:1}
 .chart .gr{stroke:var(--line);stroke-width:1}
 .tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:2px solid var(--ink);padding:8px 10px;font-size:13px;line-height:1.4;min-width:150px;max-width:280px;display:none;z-index:5;font-variant-numeric:tabular-nums}
-.tip b{display:block;margin-bottom:2px}
+.tip b{display:block;margin-bottom:2px;font-weight:400}
 .tip i{display:inline-block;width:10px;height:10px;margin-right:6px;font-style:normal}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -190,19 +190,19 @@ section.res{border-top:3px solid var(--ink);padding-top:14px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
 th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th:first-child,td:first-child{text-align:left}
-thead th{border-bottom:2px solid var(--ink);font-weight:700;font-size:13px}
-tr.net td{font-weight:700;border-top:2px solid var(--ink)}
+thead th{border-bottom:2px solid var(--ink);font-weight:400;font-size:13px}
+tr.net td{font-weight:400;border-top:2px solid var(--ink)}
 .sw{display:inline-block;width:10px;height:10px;margin-right:8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.btn{min-height:44px;padding:10px 16px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer;font-size:14px}
+.btn{min-height:44px;padding:10px 16px;border:2px solid var(--ink);background:var(--bg);font-weight:400;cursor:pointer;font-size:14px}
 .btn.pri{background:var(--ink);color:var(--bg)}
 .btn:hover{border-color:var(--red)}
 #toast{font-size:14px;color:var(--mute);align-self:center}
-details.data summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+details.data summary{cursor:pointer;font-weight:400;min-height:44px;display:flex;align-items:center;gap:8px}
 details.data summary::before{content:'▸'}details.data[open] summary::before{content:'▾'}
 #resTable td:first-child{min-width:13em}#resTable td:nth-child(2){min-width:6em}
 #resTable thead th{vertical-align:bottom}#resTable thead tr+tr th{white-space:nowrap}#resTable thead tr:first-child th[colspan]{text-align:center;border-bottom:1px solid var(--line)}
-#srcTable td:nth-child(n+3){white-space:nowrap}
+#srcTable td:nth-child(n+4){white-space:nowrap}#srcTable td:nth-child(2){min-width:12em}
 </style>
 <style>#subTable td:first-child,#subTable td:last-child{white-space:nowrap}</style>
 <section class="fig" id="figSub">
@@ -230,7 +230,7 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
 <style>
 #ctyTable td:first-child{min-width:11em}
 #ctyTable th{vertical-align:bottom}
-#ctyTable tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+#ctyTable tr.tot td{font-weight:400;border-top:2px solid var(--ink)}
 </style>
 <section class="fig" id="figCty">
   <h3>Contributions by country</h3>
@@ -271,42 +271,42 @@ details.data summary::before{content:'▸'}details.data[open] summary::before{co
   <h3>Decomposition methods</h3>
   <p>For a step from year 0 to year 1, with factors <i>x</i><sub>i</sub> and <i>V</i> = ∏ <i>x</i><sub>i</sub>:</p>
   <ul>
-    <li><b>LMDI-I, additive</b> (Ang 2005): ΔV<sub>i</sub> = L(V<sup>1</sup>, V<sup>0</sup>) · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>), where L(a, b) = (a − b) / (ln a − ln b). Effects sum exactly to ΔV, with no residual.</li>
-    <li><b>LMDI-I, multiplicative</b>: D<sub>i</sub> = exp[ w · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>) ]. With a single aggregate (no sub-sectors), as here, w = 1, so D<sub>i</sub> is the factor's own ratio and ∏ D<sub>i</sub> = V<sup>1</sup>/V<sup>0</sup>. This matches the growth-rate decomposition used, for example, in IPCC AR6. For the same reason, chained and period results are identical with this method.</li>
-    <li><b>Shapley / Sun</b> (Sun 1998; Albrecht et al. 2002): each factor's effect is its average marginal contribution over all orders in which factors can switch from year-0 to year-1 values. It is exact and symmetric. With four factors it equals Sun's refined Laspeyres method.</li>
-    <li><b>Laspeyres</b>: ΔV<sub>i</sub> = V<sup>0</sup> · (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup> − 1), changing one factor at a time. Interaction terms are left in a residual, shown separately. Useful to show why exact methods are preferred (Ang 2004).</li>
+    <li>LMDI-I, additive (Ang 2005): ΔV<sub>i</sub> = L(V<sup>1</sup>, V<sup>0</sup>) · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>), where L(a, b) = (a − b) / (ln a − ln b). Effects sum exactly to ΔV, with no residual.</li>
+    <li>Multiplicative: D<sub>i</sub> = x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>, so ∏ D<sub>i</sub> = V<sup>1</sup>/V<sup>0</sup>. For a single product of factors this is simply the ratio of each factor, the growth-rate decomposition used, for example, in IPCC AR6; it is not specific to LMDI. Multiplicative LMDI-I, D<sub>i</sub> = exp[ w · ln(x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>) ], reduces to it because the weight w is 1 with one aggregate, and so do the other exact multiplicative methods. Chained and period results are therefore identical. LMDI-I matters only when the effects of several units are added up (see below).</li>
+    <li>Shapley / Sun (Sun 1998; Albrecht et al. 2002): each factor's effect is its average marginal contribution over all orders in which factors can switch from year-0 to year-1 values. It is exact and symmetric. With four factors it equals Sun's refined Laspeyres method.</li>
+    <li>Laspeyres: ΔV<sub>i</sub> = V<sup>0</sup> · (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup> − 1), changing one factor at a time. Interaction terms are left in a residual, shown separately. Useful to show why exact methods are preferred (Ang 2004).</li>
   </ul>
-  <p>By default the page shows the <b>period change</b>: the formula applied once, from the start year to the end year. The option <i>Show chained yearly results</i> adds the <b>chained yearly</b> calculation, which applies it to each pair of consecutive years and adds up the yearly effects (multiplies them, for multiplicative effects); it follows the path between the two years, so it can differ from the period change when factors move unevenly. Effects are given as a <b>total over the period</b>, with the <b>average per year</b> in brackets: additive totals divided by the number of years, or the geometric mean annual rate for multiplicative effects. The yearly chart shows multiplicative contributions as 100 × ln D<sub>i</sub> (log points), which add up to the total log change.</p>
+  <p>By default the page shows the period change: the formula applied once, from the start year to the end year. The option <i>Show chained yearly results</i> adds the chained yearly calculation, which applies it to each pair of consecutive years and adds up the yearly effects (multiplies them, for multiplicative effects); it follows the path between the two years, so it can differ from the period change when factors move unevenly. The first chart shows totals over the period; the results table also gives the average per year: additive totals divided by the number of years, or the geometric mean annual rate for multiplicative effects. The yearly chart shows multiplicative contributions as 100 × ln D<sub>i</sub> (log points), which add up to the total log change.</p>
 
   <h3>One block or sum of parts</h3>
-  <p>For a region or the world, the page decomposes the change in two or three ways, shown side by side. <b>One block</b> treats the group as a single unit: its population, GDP, energy and emissions are summed and the identity is applied to the totals. <b>Sum of countries</b> decomposes each member country separately and adds up the effects; for the world, <b>sum of IPCC regions</b> does the same with the ten AR6 regions (countries not assigned to an AR6 region form one extra unit). All views add up to the same net change, but they split it differently.</p>
-  <p>The difference is a composition effect. In one block, each additional person is valued at the group's average emissions per person; summed country by country, each country's population growth is valued at its own emissions. Since 1990 most population growth has been in countries with low emissions per person, so the population term is much smaller when summed over countries (Satterthwaite 2009). Conversely, the shift of population towards lower-income countries holds down the group's average GDP per person, so the GDP-per-capita term is larger when summed over countries, and the energy-intensity term more negative. Because a country's GDP grows at the same rate in PPP and at market rates, the sum-of-countries results barely depend on that choice. In multiplicative mode, the sums use LMDI-I weights L(V<sub>u</sub>) / L(V) for each unit u (Ang 2005); with Laspeyres, the units' residuals are added up.</p>
+  <p>For a region or the world, the page decomposes the change in two or three ways, shown side by side. One block treats the group as a single unit: its population, GDP, energy and emissions are summed and the identity is applied to the totals. Sum of countries decomposes each member country separately and adds up the effects; for the world, sum of IPCC regions does the same with the ten AR6 regions (countries not assigned to an AR6 region form one extra unit). All views add up to the same net change, but they split it differently.</p>
+  <p>The difference is a composition effect. In one block, each additional person is valued at the group's average emissions per person; summed country by country, each country's population growth is valued at its own emissions. Since 1990 most population growth has been in countries with low emissions per person, so the population term is much smaller when summed over countries (Satterthwaite 2009). Conversely, the shift of population towards lower-income countries holds down the group's average GDP per person, so the GDP-per-capita term is larger when summed over countries, and the energy-intensity term more negative. Because a country's GDP grows at the same rate in PPP and at market rates, the sum-of-countries results barely depend on that choice. In multiplicative mode, the sums use multiplicative LMDI-I weights L(V<sub>u</sub>) / L(V) for each unit u (Ang 2005); with Laspeyres, the units' residuals are added up.</p>
 
   <h3>Regions and the world</h3>
-  <p>Regional and world totals are rebuilt from country data. A country is included only if every variable needed is available and positive in <b>every</b> year of the chosen period, so the set of countries is the same in all years. Most exclusions are small economies and territories: the IEA energy series in WDI covers about 150 countries, often from a later year for small ones, and PPP GDP starts in 1990 and is missing for a few countries (e.g. Venezuela, Syria, Yemen, North Korea, Cuba). The list of excluded countries shows the missing variables. Ratios are computed on sums (e.g. regional GDP per capita = Σ GDP / Σ P). The coverage line under the key figures shows the share of the group's population and impact that this covers. Group composition is fixed at today's membership and classification for the whole period: World Bank regions and income groups (current fiscal-year classification), the ten IPCC AR6 regions (IPCC 2022, Annex II, as used in AR6 and by Lamb et al. 2021), EU-27 and OECD (38 members). The AR6 lists name countries only: territories such as Hong Kong SAR, Macao SAR, Puerto Rico, Kosovo or Greenland are not assigned to an AR6 region and appear only in world totals. World Bank aggregates published in WDI are not used, because their coverage varies by indicator.</p>
+  <p>Regional and world totals are rebuilt from country data. A country is included only if every variable needed is available and positive in every year of the chosen period, so the set of countries is the same in all years. Most exclusions are small economies and territories: the IEA energy series in WDI covers about 150 countries, often from a later year for small ones, and PPP GDP starts in 1990 and is missing for a few countries (e.g. Venezuela, Syria, Yemen, North Korea, Cuba). The list of excluded countries shows the missing variables. Ratios are computed on sums (e.g. regional GDP per capita = Σ GDP / Σ P). The coverage line under the key figures shows the share of the group's population and impact that this covers. Group composition is fixed at today's membership and classification for the whole period: World Bank regions and income groups (current fiscal-year classification), the ten IPCC AR6 regions (IPCC 2022, Annex II, as used in AR6 and by Lamb et al. 2021), EU-27 and OECD (38 members). The AR6 lists name countries only: territories such as Hong Kong SAR, Macao SAR, Puerto Rico, Kosovo or Greenland are not assigned to an AR6 region and appear only in world totals. World Bank aggregates published in WDI are not used, because their coverage varies by indicator.</p>
 
   <h3>Data</h3>
   <p>All series come from the World Bank's World Development Indicators API, except the two Global Carbon Budget emission series, which come from the GCB national emissions file published on the ICOS Carbon Portal (Global Carbon Project 2026). The repository's GitHub Action refreshes them monthly.</p>
   <div class="scroll"><table id="srcTable"></table></div>
-  <p><b>Emissions.</b> The default impact is CO₂ from fossil fuel combustion: the sum of EDGAR's four energy-combustion sectors (power industry, industrial combustion, transport, buildings). This matches the energy data in the identity, and is the perimeter used in Kaya decompositions such as Le Quéré et al. (2019) and IPCC AR6 WGIII Chapter 2 (Dhakal et al. 2022). The alternative "all sources" series adds industrial processes (mainly cement), fugitive emissions, agriculture and waste; in a Kaya identity these end up in the carbon intensity of energy although they do not come from energy use. With total GHG, that factor also mixes in methane, nitrous oxide and fluorinated gases: interpret it with care.</p>
-  <p><b>Global Carbon Budget.</b> The territorial series is the GCB's national fossil CO₂ (fossil fuels and cement, excluding international bunkers), converted from carbon to CO₂ (× 3.664); it is the reference dataset of the annual Global Carbon Budget. The consumption-based series reallocates those emissions to the country where goods and services are finally consumed, using a multi-regional input-output model (Peters et al. 2011; 2012). It covers about 120 countries from 1990, so regional and world totals rest on fewer countries (see the coverage line). Consumption-based emissions are offered with IPAT only: in a Kaya identity the energy term would still be territorial, so the carbon-intensity factor would mix two accounting perimeters. With IPAT, the technology term becomes consumption-based emissions per unit of GDP, which absorbs the net effect of trade.</p>
-  <p><b>Energy.</b> Energy use is the IEA's total energy supply as published in WDI. Primary electricity is counted with the physical energy content method (nuclear at 33% efficiency, hydro and other renewables at 100%). The fossil share is WDI's fossil fuel energy consumption (coal, oil, petroleum and natural gas products, % of total, from the IEA). With the fossil-share option, carbon intensity of energy is split into fossil share × CO₂ per unit of fossil energy, as in Peters et al. (2017) and Le Quéré et al. (2019). The second term reflects the mix of coal, oil and gas (and any carbon capture), but since emissions come from EDGAR and energy from the IEA, it also absorbs differences between the two sources.</p>
+  <p>Emissions. The default impact is CO₂ from fossil fuel combustion: the sum of EDGAR's four energy-combustion sectors (power industry, industrial combustion, transport, buildings). This matches the energy data in the identity, and is the perimeter used in Kaya decompositions such as Le Quéré et al. (2019) and IPCC AR6 WGIII Chapter 2 (Dhakal et al. 2022). The alternative "all sources" series adds industrial processes (mainly cement), fugitive emissions, agriculture and waste; in a Kaya identity these end up in the carbon intensity of energy although they do not come from energy use. With total GHG, that factor also mixes in methane, nitrous oxide and fluorinated gases: interpret it with care.</p>
+  <p>Global Carbon Budget. The territorial series is the GCB's national fossil CO₂ (fossil fuels and cement, excluding international bunkers), converted from carbon to CO₂ (× 3.664); it is the reference dataset of the annual Global Carbon Budget. The consumption-based series reallocates those emissions to the country where goods and services are finally consumed, using a multi-regional input-output model (Peters et al. 2011; 2012). It covers about 120 countries from 1990, so regional and world totals rest on fewer countries (see the coverage line). Consumption-based emissions are offered with IPAT only: in a Kaya identity the energy term would still be territorial, so the carbon-intensity factor would mix two accounting perimeters. With IPAT, the technology term becomes consumption-based emissions per unit of GDP, which absorbs the net effect of trade.</p>
+  <p>Energy. Energy use is the IEA's total energy supply as published in WDI. Primary electricity is counted with the physical energy content method (nuclear at 33% efficiency, hydro and other renewables at 100%). The fossil share is WDI's fossil fuel energy consumption (coal, oil, petroleum and natural gas products, % of total, from the IEA). With the fossil-share option, carbon intensity of energy is split into fossil share × CO₂ per unit of fossil energy, as in Peters et al. (2017) and Le Quéré et al. (2019). The second term reflects the mix of coal, oil and gas (and any carbon capture), but since emissions come from EDGAR and energy from the IEA, it also absorbs differences between the two sources.</p>
   <p>PPP GDP and energy start in 1990, emissions in 1970, which sets the earliest start year for each configuration.</p>
 
   <h3>GDP at PPP or market exchange rates</h3>
   <p>Within one country, the two World Bank series grow at exactly the same rate: both are the country's constant-price GDP converted to dollars with one fixed base-year rate. A country's decomposition is therefore the same with either. The choice matters only for regions and the world, where it sets each country's weight in the sums. PPP gives more weight to lower-income, faster-growing economies, so it raises the growth of world GDP per capita and makes the fall in energy intensity steeper; emissions, population and energy are unchanged. PPP is the convention for comparing energy and emission intensities across countries (SDG indicator 7.3.1; the per-GDP indicators of IPCC AR6), and Nordhaus (2007) recommends PPP weights for aggregating output across regions. Raupach et al. (2007) show both and find similar regional patterns. Market rates are the default here, as in several recent decompositions; switch to PPP to compare with work that uses it (IPCC AR6 per-GDP indicators, SDG 7.3.1), and check which one a comparison uses.</p>
 
   <h3>Average per year (CAGR)</h3>
-  <p>In multiplicative mode, the value in brackets is the compound annual growth rate (CAGR) attributable to each factor, (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>)<sup>1/n</sup> − 1, the form used in IPCC AR6 WGIII figures. Factor CAGRs add up only approximately to the impact's CAGR; their logarithms add up exactly.</p>
+  <p>In multiplicative mode, the per-year value in the results table is the compound annual growth rate (CAGR) attributable to each factor, (x<sub>i</sub><sup>1</sup> / x<sub>i</sub><sup>0</sup>)<sup>1/n</sup> − 1, the form used in IPCC AR6 WGIII figures. Factor CAGRs add up only approximately to the impact's CAGR; their logarithms add up exactly.</p>
 
   <h3>What these identities can and cannot tell</h3>
   <p>IPAT and Kaya are accounting identities: they hold by definition, whatever the data. A decomposition therefore describes how a change can be split arithmetically between terms. It does not show that one term caused the change, and the page's wording ("contribution", "term", "associated with") is meant in that accounting sense. Points to keep in mind:</p>
   <ul>
-    <li><b>Each effect is a counterfactual.</b> It is the change that would have occurred if that term alone had moved and the others had stayed at their initial values. In reality the terms are not independent: population, income and technology shape one another (demographic transition and growth, efficiency gains that lower costs and raise use, structural change that moves both GDP and intensity). Reducing one term does not guarantee a lower impact if the others adjust (Alcott 2010). Chertow (2000) traces how the same identity has been read to blame population, affluence or technology in turn.</li>
-    <li><b>Testing causal hypotheses needs a statistical model.</b> STIRPAT recasts IPAT as a regression, so the elasticity of impact with respect to population or affluence is estimated rather than fixed at one, and other drivers can be tested (Dietz &amp; Rosa 1994; York, Rosa &amp; Dietz 2003). Reviews of that literature find emissions rising roughly in proportion to population across countries, with estimates that vary widely over time and between specifications, and mostly weak results for age structure as measured by standard World Bank age groups (Rosa &amp; Dietz 2012; Liddle 2014).</li>
-    <li><b>The split depends on choices.</b> The factors chosen, the decomposition method, GDP at market rates or PPP, and adding the age-structure term all move part of the change from one term to another. There is no single "true" attribution (Ang 2004). The technology or intensity term is a ratio computed from the others, so it absorbs everything else: economic structure, prices, behaviour, climate, measurement error.</li>
-    <li><b>Averages hide distribution.</b> The population term values each additional person at the average impact per person, although impacts per person differ greatly between and within countries, by income, age and household. Households, ageing and urbanisation matter in their own right (O'Neill et al. 2012).</li>
-    <li><b>Emissions are counted where they are produced.</b> Territorial accounts ignore emissions embodied in trade, which grew substantially from 1990 onwards (Peters et al. 2011). A falling intensity term can partly reflect production moving abroad.</li>
+    <li>Each effect is a counterfactual. It is the change that would have occurred if that term alone had moved and the others had stayed at their initial values. In reality the terms are not independent: population, income and technology shape one another (demographic transition and growth, efficiency gains that lower costs and raise use, structural change that moves both GDP and intensity). Reducing one term does not guarantee a lower impact if the others adjust (Alcott 2010). Chertow (2000) traces how the same identity has been read to blame population, affluence or technology in turn.</li>
+    <li>Testing causal hypotheses needs a statistical model. STIRPAT recasts IPAT as a regression, so the elasticity of impact with respect to population or affluence is estimated rather than fixed at one, and other drivers can be tested (Dietz &amp; Rosa 1994; York, Rosa &amp; Dietz 2003). Reviews of that literature find emissions rising roughly in proportion to population across countries, with estimates that vary widely over time and between specifications, and mostly weak results for age structure as measured by standard World Bank age groups (Rosa &amp; Dietz 2012; Liddle 2014).</li>
+    <li>The split depends on choices. The factors chosen, the decomposition method, GDP at market rates or PPP, and adding the age-structure term all move part of the change from one term to another. There is no single "true" attribution (Ang 2004). The technology or intensity term is a ratio computed from the others, so it absorbs everything else: economic structure, prices, behaviour, climate, measurement error.</li>
+    <li>Averages hide distribution. The population term values each additional person at the average impact per person, although impacts per person differ greatly between and within countries, by income, age and household. Households, ageing and urbanisation matter in their own right (O'Neill et al. 2012).</li>
+    <li>Emissions are counted where they are produced. Territorial accounts ignore emissions embodied in trade, which grew substantially from 1990 onwards (Peters et al. 2011). A falling intensity term can partly reflect production moving abroad.</li>
   </ul>
 
   <h3>References</h3>
@@ -402,9 +402,14 @@ async function load() {
   const upd = Object.values(D.series_info).map(s => s.lastupdated).sort().pop();
   const wdiUpd = Object.entries(D.series_info).filter(([k]) => !k.startsWith('gcb')).map(([, v]) => v.lastupdated).sort().pop();
   const gcbFile = (D.series_info.gcb_terr?.code || '').match(/Emissions_(\d{4})/);
-  $('vintage').textContent = `Data: World Bank WDI, last updated ${wdiUpd}` + (gcbFile ? `, and Global Carbon Budget ${gcbFile[1]}` : '') + ` (retrieved ${D.retrieved}).`;
-  $('srcTable').innerHTML = '<thead><tr><th>Variable</th><th>Code or file</th><th>Years</th><th>Updated</th></tr></thead><tbody>' +
-    Object.entries(D.series_info).map(([k, s]) => `<tr><td>${esc(s.name)}</td><td><code>${esc(s.code)}</code></td><td>${first[k]}–${last[k]}</td><td>${esc(s.lastupdated)}</td></tr>`).join('') + '</tbody>';
+  const gcbUpd = D.series_info.gcb_terr?.lastupdated;  // ← new: release date of the GCB file
+  $('vintage').textContent = `Data: World Bank WDI, updated ${wdiUpd}` + (gcbFile ? `; Global Carbon Budget ${gcbFile[1]}, updated ${gcbUpd}` : '') + `; retrieved ${D.retrieved}.`;  // ← changed
+  // ← new: publisher of each series (with link) and the original provider WDI takes it from
+  const GCB_SRC = `<a href="https://doi.org/10.18160/GCP-2026">Global Carbon Project, Global Carbon Budget ${gcbFile ? gcbFile[1] : ''}</a> (ICOS Carbon Portal)`;
+  const WDI_PROV = {pop: 'UN World Population Prospects', pop1564: 'UN World Population Prospects', pop2064: 'UN World Population Prospects', gdp_mer: 'World Bank and OECD national accounts', gdp_ppp: 'International Comparison Program', energy_pc: 'IEA', fossil_pct: 'IEA', co2: 'EDGAR, JRC', ghg: 'EDGAR, JRC', co2comb: 'EDGAR, JRC'};
+  const srcOf = k => k.startsWith('gcb') ? GCB_SRC : `<a href="https://data.worldbank.org/indicator/${esc(D.series_info[k].code.split(' ')[0])}">World Bank WDI</a>` + (WDI_PROV[k] ? ` (from ${WDI_PROV[k]})` : '');
+  $('srcTable').innerHTML = '<thead><tr><th>Variable</th><th>Source</th><th>Code or file</th><th>Years</th><th>Updated</th></tr></thead><tbody>' +  // ← changed: Source column
+    Object.entries(D.series_info).map(([k, s]) => `<tr><td>${esc(s.name)}</td><td>${srcOf(k)}</td><td><code>${esc(s.code)}</code></td><td>${first[k]}–${last[k]}</td><td>${esc(s.lastupdated)}</td></tr>`).join('') + '</tbody>';
 }
 const val = (k, iso, y) => { const a = D.series[k][iso]; const v = a ? a[y - D.years[0]] : null; return v; };
 
@@ -644,17 +649,17 @@ function tipBind(el, getHtml) {
 function put(el, svg) { const tip = el.querySelector('.tip'); el.innerHTML = svg; if (tip) el.appendChild(tip); }
 
 // Horizontal bars per factor. Each bar has a view (0 one block: solid, 1 sum of regions: tint, 2 sum of countries: outline)
-// and a calculation (period change, or chained yearly: striped). Labels: total (average per year or CAGR).
+// and a calculation (period change, or chained yearly: striped). Labels: total over the period.
 function drawGroup(el, rows, unit, isPct) {
   return w => {
     const nb = Math.max(...rows.map(r => r.bars.length)), bh = nb > 2 ? 13 : 16, gap = 3;
     const nar = w < 600, nh = nar ? 20 : 0, rh = 14 + nb * (bh + gap) + nh, m = {l: nar ? 4 : Math.min(230, Math.max(110, w * 0.34)), r: nar ? 4 : 16, t: 26, b: 8}, H = m.t + rows.length * rh + m.b, pw = w - m.l - m.r;
-    const vals = rows.flatMap(r => r.bars.map(b => b.v)), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo || 1) * (w < 600 ? 0.75 : 0.45);
+    const vals = rows.flatMap(r => r.bars.map(b => b.v)), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo || 1) * (w < 600 ? 0.45 : 0.22);  // ← changed: less room needed now that labels are shorter
     const tk = niceTicks(lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0), 4), x0 = tk[0], x1 = tk[tk.length - 1], X = v => m.l + (v - x0) / (x1 - x0) * pw;
     const cols = [...new Set(rows.map(r => r.net ? 'ink' : r.col))];
     let g = '<defs>' + cols.map(c => `<pattern id="st-${el.id}-${c}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bg)"/><rect width="3.2" height="6" fill="${c === 'ink' ? 'var(--ink)' : col(c)}"/></pattern>`).join('') + '</defs>';
     g += tk.map(t => `<line class="gr" x1="${X(t)}" x2="${X(t)}" y1="${m.t - 6}" y2="${H - m.b}"/><text x="${X(t)}" y="${m.t - 10}" text-anchor="middle">${fmtN(t)}${isPct ? '%' : ''}</text>`).join('');
-    const fv = v => isPct ? pct(v) : sgn(v), lab = (v, a) => isPct ? `${fv(v)} (CAGR ${fv(a)})` : `${fv(v)} (${fv(a)}/yr)`;
+    const fv = v => isPct ? pct(v) : sgn(v), lab = v => fv(v);  // ← changed: no per-year value
     rows.forEach((r, i) => {
       const y = m.t + i * rh, c = r.net ? 'ink' : r.col, ink = c === 'ink' ? 'var(--ink)' : col(c);
       g += nar ? `<text x="0" y="${y + 16}" ${r.net ? 'class="v"' : ''}>${esc(r.name)}</text>` : `<text x="${m.l - 10}" y="${y + rh / 2 + 4}" text-anchor="end" ${r.net ? 'class="v"' : ''}>${esc(r.name)}</text>`;
@@ -665,7 +670,7 @@ function drawGroup(el, rows, unit, isPct) {
         const op = b.view === 1 ? ' fill-opacity="0.45"' : '';
         g += `<rect x="${bx}" y="${by}" width="${bwd}" height="${bh}" fill="${fill}"${op} stroke="${ink}" stroke-width="${b.view === 2 ? 1.5 : 1}" rx="2"/>`;
         const lx = b.v >= 0 ? X(b.v) + 6 : X(b.v) - 6;
-        g += `<text class="v" x="${lx}" y="${by + bh - 3}" text-anchor="${b.v >= 0 ? 'start' : 'end'}">${lab(b.v, b.a)}</text>`;
+        g += `<text class="v" x="${lx}" y="${by + bh - 3}" text-anchor="${b.v >= 0 ? 'start' : 'end'}">${lab(b.v)}</text>`;
       });
       g += `<rect x="0" y="${y}" width="${w}" height="${rh}" fill="transparent" data-i="${i}"/>`;
       if (i < rows.length - 1 && rows[i + 1].net) g += `<line class="gr" x1="0" x2="${w}" y1="${y + rh}" y2="${y + rh}"/>`;
@@ -674,8 +679,7 @@ function drawGroup(el, rows, unit, isPct) {
     put(el, `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Bar chart of factor contributions">${g}</svg>`);
     const u = isPct ? '' : ' ' + esc(unit);
     tipBind(el, (x, y, t) => { const i = t.dataset?.i; if (i == null) return ''; const r = rows[+i];
-      const pa = v => isPct ? `CAGR ${fv(v)}` : `${fv(v)}${u} per year`;
-      return `<b>${esc(r.name)}</b>` + r.bars.map(b => `${esc(b.label)}: ${fv(b.v)}${u} (${pa(b.a)})`).join('<br>'); });
+      return `<b>${esc(r.name)}</b>` + r.bars.map(b => `${esc(b.label)}: ${fv(b.v)}${u}`).join('<br>'); });  // ← changed
   };
 }
 
@@ -758,7 +762,7 @@ function render() {
     const e = ag.exc[0]; const nm = k => D.series_info[k].name;
     $('headline').textContent = `No complete data for ${ag.label}`;
     $('sub').textContent = '';
-    $('msg').innerHTML = `<div class="err">${e ? e.miss.map(([k, ys]) => `<b>${esc(nm(k))}</b> is missing for ${ys.length > 8 ? ys[0] + '–' + ys[ys.length - 1] + ' (' + ys.length + ' years)' : ys.join(', ')}.`).join('<br>') : 'No country has complete data for this period.'}<br>Choose a shorter period, market-rate GDP, or another country.</div>`;
+    $('msg').innerHTML = `<div class="err">${e ? e.miss.map(([k, ys]) => `${esc(nm(k))} is missing for ${ys.length > 8 ? ys[0] + '–' + ys[ys.length - 1] + ' (' + ys.length + ' years)' : ys.join(', ')}.`).join('<br>') : 'No country has complete data for this period.'}<br>Choose a shorter period, market-rate GDP, or another country.</div>`;
     $('kpis').innerHTML = ''; figs.forEach(id => $(id).hidden = true); return;
   }
   $('msg').innerHTML = ''; figs.forEach(id => $(id).hidden = false); $('figAnnual').hidden = !s.chained; $('figCty').hidden = !r.cty;
@@ -797,9 +801,8 @@ function render() {
   else if (s.chained) lg.push({t: 'Period change (start → end in one step)', c: sty[0]});
   if (s.chained) lg.push({t: 'Chained yearly (sum of year-to-year effects)', c: 'repeating-linear-gradient(45deg,var(--ink) 0 2px,transparent 2px 4px)'});
   if (lg.length) legend('lgTotal', lg); else $('lgTotal').innerHTML = '';
-  const perYr = r.add ? `average per year (total ÷ ${n} years)` : 'compound annual growth rate (CAGR) attributable to each factor';
-  $('totCap').textContent = (r.add ? `${mname}. Contribution of each factor to the change from ${s.y0} to ${s.y1}, in ${unit}; ${perYr} in brackets.` :
-    `${mname}. Change associated with each factor from ${s.y0} to ${s.y1}, in %; ${perYr} in brackets. Effects multiply: (1 + total) = ∏ (1 + factor effect).`) +
+  $('totCap').textContent = (r.add ? `${mname}. Contribution of each factor to the change from ${s.y0} to ${s.y1}, in ${unit}.` :  // ← changed: no per-year values in this chart
+    `${mname}. Change associated with each factor from ${s.y0} to ${s.y1}, in %. Effects multiply: (1 + total) = ∏ (1 + factor effect).`) +
     (multi ? ` One block treats ${s.level === 'world' ? 'the world' : 'the group'} as a single unit; the sums decompose each ${s.level === 'world' ? 'IPCC region or country' : 'country'} separately and add up the effects. All add up to the same net change.` : '') +
     (s.chained ? (r.add ? ' Striped bars: chained yearly.' : ' With this method, period and chained results are identical.') : '');
   const bars = o => o.vv.flatMap((v, k) => [{view: k, v: v.p.t, a: v.p.a, label: VW[k].name + (s.chained ? ', period change' : '')}].concat(s.chained ? [{view: k, chained: true, v: v.q.t, a: v.q.a, label: VW[k].name + ', chained yearly'}] : []));
@@ -896,7 +899,7 @@ function render() {
   const q = v => { const t = String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const L2 = [];
   L2.push(['setting', 'value'].join(','));
-  [['entity', ag.label], ['level', s.level], ['identity', s.identity], ['impact', im.name + ' (' + unit + ')'], ['gdp', GDP_LAB[s.gdp]], ['age_structure', s.age], ['start', s.y0], ['end', s.y1], ['method', mname], ['effect_unit', r.add ? unit : '%'], ['countries_included', ag.inc.length], ['source', D.source], ['data_retrieved', D.retrieved]].forEach(x => L2.push(x.map(q).join(',')));
+  [['entity', ag.label], ['level', s.level], ['identity', s.identity], ['impact', im.name + ' (' + unit + ')'], ['gdp', GDP_LAB[s.gdp]], ['age_structure', s.age], ['start', s.y0], ['end', s.y1], ['method', mname], ['effect_unit', r.add ? unit : '%'], ['countries_included', ag.inc.length], ['source', D.source + '; Global Carbon Project, Global Carbon Budget (ICOS Carbon Portal)'], ['data_retrieved', D.retrieved]].forEach(x => L2.push(x.map(q).join(',')));
   L2.push('');
   const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   L2.push(['factor', 'unit', 'value_start', 'value_end', ...cols.map(([h, sub]) => slug(h + ' ' + sub))].map(q).join(','));
