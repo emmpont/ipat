@@ -62,42 +62,7 @@ To refresh the data locally instead:
 python scripts/fetch_wdi.py
 ```
 
-## Publishing on GitHub Pages
-
-1. Create a **public** repository (GitHub Pages on a private repository needs a paid plan).
-2. Upload the contents of this folder, keeping the structure, including the hidden
-   `.github` folder. With git:
-   ```bash
-   git init -b main
-   git add .
-   git commit -m "IPAT / Kaya explorer"
-   git remote add origin https://github.com/<you>/<repo>.git
-   git push -u origin main
-   ```
-   If you upload through the web page instead, make sure `.github/workflows/update-data.yml`
-   is included (file managers often hide folders starting with a dot).
-3. *Settings → Pages → Build and deployment → Source*: choose **GitHub Actions**.
-4. *Actions* tab: open **Update data and deploy** and click **Run workflow** once. When it
-   finishes, the site is at `https://<you>.github.io/<repo>/`.
-5. If the run fails at the commit step, go to *Settings → Actions → General → Workflow
-   permissions* and choose *Read and write permissions*.
-
-GitHub switches off scheduled workflows in a public repository after 60 days without
-activity in it, and sends an email beforehand. If that happens, re-enable the workflow
-from the *Actions* tab (or push any small change).
-
-The page fetches `data/wdi_kaya.json`, so opening `index.html` directly from disk will not
-work in most browsers. To try it locally:
-
-```bash
-python -m http.server 8000
-# then open http://localhost:8000
-```
-
-Settings are kept in the URL query string, so a configured view can be shared with
-*Copy link to these settings*.
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Data: World Bank WDI, CC BY 4.0. Cite the World Bank and the
-original producers (IEA for energy, EDGAR/JRC for emissions).
+Code: MIT (see `LICENSE`). Data: World Bank WDI, CC BY 4.0. Original producers: IEA for energy, EDGAR/JRC for emissions.
